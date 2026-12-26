@@ -1,17 +1,9 @@
 import {CanvasTexture, NearestFilter, RepeatWrapping, SRGBColorSpace} from "three";
 import type {Project} from "../content/projects";
 import type {Page} from "../content/pages";
-import {profile} from "../content/profile";
+import {LABELS} from "../content/menu";
 import {work} from "../content/work";
-
-/** Small seeded generator, so textures look the same on every visit. */
-export function seeded(seed: number) {
-    let s = seed;
-    return () => {
-        s = (s * 16807) % 2147483647;
-        return s / 2147483647;
-    };
-}
+import {seeded} from "./seeded";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -81,41 +73,6 @@ export function grainTexture() {
     return texture;
 }
 
-export function rugTexture() {
-    return paint(1024, 1024, (ctx) => {
-        const rings: [number, string][] = [
-            [512, "#c4694a"], [470, "#f2ddb8"], [440, "#d98f4e"], [405, "#f2ddb8"], [300, "#7f9c86"], [272, "#f2ddb8"], [120, "#d98f4e"], [92, "#f6e6c8"],
-        ];
-        for (const [r, color] of rings) {
-            ctx.fillStyle = color;
-            ctx.beginPath();
-            ctx.arc(512, 512, r, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.fillStyle = "#c4694a";
-        for (let i = 0; i < 24; i++) {
-            ctx.save();
-            ctx.translate(512, 512);
-            ctx.rotate((i / 24) * Math.PI * 2);
-            ctx.beginPath();
-            ctx.moveTo(0, -388);
-            ctx.lineTo(24, -352);
-            ctx.lineTo(0, -316);
-            ctx.lineTo(-24, -352);
-            ctx.fill();
-            ctx.restore();
-        }
-        // Woven rings
-        ctx.strokeStyle = "rgba(90, 50, 25, 0.1)";
-        ctx.lineWidth = 2;
-        for (let r = 8; r < 512; r += 8) {
-            ctx.beginPath();
-            ctx.arc(512, 512, r, 0, Math.PI * 2);
-            ctx.stroke();
-        }
-    });
-}
-
 /** Original 16 x 16 pixel textures for the grass block. */
 export function grassBlockTexture(face: "top" | "side" | "bottom") {
     const texture = paint(16, 16, (ctx) => {
@@ -156,7 +113,7 @@ function wrap(ctx: Ctx, text: string, width: number) {
     return lines;
 }
 
-/** The computer desktop: a window listing education and jobs from the content files. */
+/** The computer desktop: a window listing the jobs from the content files. */
 export function screenTexture() {
     return paint(1280, 740, (ctx) => {
         const sky = ctx.createLinearGradient(0, 0, 1280, 740);
@@ -174,22 +131,21 @@ export function screenTexture() {
 
         ctx.fillStyle = "#46301f";
         ctx.font = `700 52px ${FONT}`;
-        ctx.fillText(profile.title, 120, 195);
+        ctx.fillText(LABELS.work, 120, 195);
 
-        const entries = [
-            {title: profile.education.school, detail: profile.education.degree, color: "#b5523f"},
-            ...work.flatMap(({company, jobs}) =>
-                jobs.map(({title, period}) => ({title, detail: `${company}, ${period}`, color: "#46688f"}))),
-        ].slice(0, 3);
-        entries.forEach(({title, detail, color}, i) => {
-            const y = 238 + i * 134;
-            roundRect(ctx, 120, y, 1040, 114, 16, "#f7e8cf");
-            roundRect(ctx, 120, y, 14, 114, 7, color);
+        const entries = work.flatMap(({company, jobs}) => jobs.map((job) => ({...job, company}))).slice(0, 2);
+        entries.forEach(({title, company, period, skills}, i) => {
+            const y = 238 + i * 204;
+            roundRect(ctx, 120, y, 1040, 180, 16, "#f7e8cf");
+            roundRect(ctx, 120, y, 14, 180, 7, i ? "#b5523f" : "#46688f");
             ctx.fillStyle = "#46301f";
-            ctx.font = `700 36px ${FONT}`;
-            ctx.fillText(title, 164, y + 50);
-            ctx.font = `400 29px ${FONT}`;
-            ctx.fillText(detail, 164, y + 92);
+            ctx.font = `700 42px ${FONT}`;
+            ctx.fillText(title, 164, y + 60);
+            ctx.font = `400 31px ${FONT}`;
+            ctx.fillText(`${company}, ${period}`, 164, y + 106);
+            ctx.fillStyle = "#8a6a4c";
+            ctx.font = `400 27px ${FONT}`;
+            ctx.fillText(wrap(ctx, skills.join(", "), 960)[0], 164, y + 150);
         });
 
         roundRect(ctx, 490, 684, 300, 40, 20, "rgba(255, 248, 236, 0.55)");
@@ -228,22 +184,6 @@ export function coverTexture(project: Project, image: CanvasImageSource & { widt
         ctx.font = `400 27px ${FONT}`;
         const tools = project.facts.slice(0, 2).map((fact) => fact.value).join(", ");
         wrap(ctx, tools, 440).forEach((line, i) => ctx.fillText(line, 316, 608 + i * 38));
-    });
-}
-
-export function clockTexture() {
-    return paint(256, 256, (ctx) => {
-        ctx.fillStyle = "#fffaf0";
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.fillStyle = "#46301f";
-        for (let i = 0; i < 12; i++) {
-            ctx.save();
-            ctx.translate(128, 128);
-            ctx.rotate((i / 12) * Math.PI * 2);
-            const major = i % 3 === 0;
-            ctx.fillRect(major ? -4 : -2, -112, major ? 8 : 4, major ? 24 : 14);
-            ctx.restore();
-        }
     });
 }
 

@@ -22,6 +22,23 @@ body {
         linear-gradient(#03050f, #080c20 55%, #120f28);
 }
 
+/* Clouds cross the page from just outside its left edge to its right edge. */
+.cloud {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    animation: drift linear infinite;
+}
+
+@keyframes drift {
+    from { transform: translateX(-32vmax); }
+    to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cloud { animation-play-state: paused !important; }
+}
+
 canvas {
     touch-action: none;
 }

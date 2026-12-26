@@ -14,7 +14,7 @@ function prepare(mesh: Mesh, toGroup: Matrix4) {
     const source = mesh.geometry as BufferGeometry;
     const geometry = source.index ? source.toNonIndexed() : source.clone();
     for (const name of Object.keys(geometry.attributes)) {
-        if (!["position", "normal", "uv"].includes(name)) geometry.deleteAttribute(name);
+        if (!["position", "normal", "uv", "color"].includes(name)) geometry.deleteAttribute(name);
     }
     geometry.morphAttributes = {};
     geometry.clearGroups();

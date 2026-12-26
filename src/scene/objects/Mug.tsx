@@ -2,8 +2,7 @@ import {useMemo, useRef} from "react";
 import {useFrame} from "@react-three/fiber";
 import {SpriteMaterial, type Sprite} from "three";
 import {Egg} from "../Egg";
-import {mat} from "../materials";
-import {MergeStatic} from "../MergeStatic";
+import {Model} from "../Model";
 import {ignorePointer} from "../pointer";
 import {glowTexture} from "../textures";
 
@@ -39,20 +38,7 @@ export const Mug = ({position}: { position: [number, number, number] }) => {
     return (
         <group position={position}>
             <Egg onActivate={() => (left.current = LASTS)} hit={{at: [0, 0.07, 0], radius: 0.1}}>
-                <MergeStatic>
-                    <mesh position-y={0.05} material={mat.mug} castShadow receiveShadow>
-                        <cylinderGeometry args={[0.042, 0.038, 0.1, 28]}/>
-                    </mesh>
-                    <mesh position-y={0.1} rotation-x={Math.PI / 2} material={mat.mug}>
-                        <torusGeometry args={[0.0395, 0.0035, 8, 28]}/>
-                    </mesh>
-                    <mesh position-y={0.1005} rotation-x={-Math.PI / 2} material={mat.coffee}>
-                        <circleGeometry args={[0.037, 24]}/>
-                    </mesh>
-                    <mesh position={[0.047, 0.052, 0]} material={mat.mug} castShadow>
-                        <torusGeometry args={[0.026, 0.008, 8, 20]}/>
-                    </mesh>
-                </MergeStatic>
+                <Model name="computer" part="mug"/>
             </Egg>
             {materials.map((material, i) => (
                 <sprite key={i} ref={(sprite) => void (puffs.current[i] = sprite)} material={material} visible={false}

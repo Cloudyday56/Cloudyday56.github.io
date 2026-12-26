@@ -1,11 +1,10 @@
-import {useLayoutEffect, useMemo, useRef} from "react";
+import {useLayoutEffect, useMemo, useRef, type RefObject} from "react";
 import {useFrame} from "@react-three/fiber";
 import {useTexture} from "@react-three/drei";
 import {
     AdditiveBlending,
     BufferGeometry,
     Matrix4,
-    PlaneGeometry,
     PointsMaterial,
     SRGBColorSpace,
     TubeGeometry,
@@ -14,17 +13,19 @@ import {
     type InstancedMesh,
 } from "three";
 import {useStudio} from "../store/studio";
+import {education} from "../content/education";
 import {links} from "../content/links";
-import {profile} from "../content/profile";
 import {Box} from "./Box";
 import {Egg} from "./Egg";
 import {dayNight} from "./dayNight";
 import {hangingWire} from "./geometry";
 import {Interactive} from "./Interactive";
-import {LEFT_WALL, ROOM, RUG, WINDOW} from "./layout";
+import {BACK_WALL, LEFT_WALL, ROOM, RUG, WINDOW} from "./layout";
 import {LIVE} from "./live";
 import {MergeStatic} from "./MergeStatic";
 import {mat} from "./materials";
+import {Model} from "./Model";
+import {useModel} from "./models";
 import {Plant} from "./objects/Plants";
 import {blockPointer, ignorePointer} from "./pointer";
 import {glowTexture} from "./textures";
@@ -61,20 +62,11 @@ const Panelling = ({length}: { length: number }) => {
     );
 };
 
-const Curtain = ({width}: { width: number }) => {
-    const geometry = useMemo(() => {
-        const g = new PlaneGeometry(width, WINDOW.top + 0.1, 40, 1);
-        const p = g.getAttribute("position");
-        for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / width) * Math.PI * 9) * 0.028);
-        g.computeVertexNormals();
-        return g;
-    }, [width]);
-    return <mesh geometry={geometry} material={mat.curtain} castShadow receiveShadow/>;
-};
-
+/** Built facing +z, like every wall, with x running left to right. */
 const WindowWall = () => {
-    const {x, width, bottom, top} = WINDOW;
-    const from = -S / 2 - T;
+    const {width, bottom, top} = WINDOW;
+    const x = -WINDOW.z;
+    const from = -S / 2;
     const left = x - width / 2;
     const right = x + width / 2;
     const middle = (bottom + top) / 2;
@@ -104,11 +96,7 @@ const WindowWall = () => {
             {panes.map((px) => <Box key={px} size={[0.04, opening, 0.05]} at={[px, middle, -T / 2]} {...frame}/>)}
             <Box size={[width, 0.032, 0.045]} at={[x, bottom + opening * 0.3, -T / 2]} {...frame}/>
 
-            <mesh position={[x, top + 0.13, 0.1]} rotation-z={Math.PI / 2} material={mat.brass}>
-                <cylinderGeometry args={[0.012, 0.012, width + 0.5, 10]}/>
-            </mesh>
-            <group position={[left + 0.02, top / 2 + 0.07, 0.1]}><Curtain width={0.4}/></group>
-            <group position={[right - 0.02, top / 2 + 0.07, 0.1]}><Curtain width={0.4}/></group>
+            <group position={[x, 0, 0.1]}><Model name="curtains"/></group>
         </>
     );
 };
@@ -143,7 +131,7 @@ const Corkboard = ({at}: { at: Point }) => (
 );
 
 const CrestFrame = ({at}: { at: Point }) => {
-    const map = useTexture(profile.education.crest, (t) => {
+    const map = useTexture(education.crest, (t) => {
         t.colorSpace = SRGBColorSpace;
     });
     return (
@@ -158,32 +146,36 @@ const CrestFrame = ({at}: { at: Point }) => {
     );
 };
 
+/** A clock hand. Its shadow would stay behind as it turns, so it has none. */
+const Hand = ({part, z, turn}: { part: "hourHand" | "minuteHand" | "secondHand"; z: number; turn: RefObject<Group | null> }) => {
+    const {geometry, material} = useModel("extras").get(part)!;
+    return <group ref={turn} userData={LIVE} position-z={z}><mesh geometry={geometry} material={material} receiveShadow/></group>;
+};
+
 /** Shows the visitor's own time. */
 const Clock = ({at}: { at: Point }) => {
     const hour = useRef<Group>(null);
     const minute = useRef<Group>(null);
+    const second = useRef<Group>(null);
 
     useFrame(() => {
         const now = new Date();
-        const minutes = now.getMinutes() + now.getSeconds() / 60;
-        if (minute.current) minute.current.rotation.z = -(minutes / 60) * Math.PI * 2;
-        if (hour.current) hour.current.rotation.z = -((now.getHours() % 12 + minutes / 60) / 12) * Math.PI * 2;
+        const seconds = now.getSeconds() + now.getMilliseconds() / 1000;
+        const minutes = now.getMinutes() + seconds / 60;
+        const turn = (hand: RefObject<Group | null>, share: number) => {
+            if (hand.current) hand.current.rotation.z = -share * Math.PI * 2;
+        };
+        turn(second, seconds / 60);
+        turn(minute, minutes / 60);
+        turn(hour, (now.getHours() % 12 + minutes / 60) / 12);
     });
 
     return (
         <group position={[at[0], at[1], 0]}>
-            <mesh rotation-x={Math.PI / 2} position-z={0.02} material={mat.wood} castShadow>
-                <cylinderGeometry args={[0.2, 0.2, 0.04, 40]}/>
-            </mesh>
-            <mesh position-z={0.042} material={mat.clock}>
-                <circleGeometry args={[0.175, 40]}/>
-            </mesh>
-            <group ref={hour} userData={LIVE} position-z={0.046}>
-                <Box size={[0.014, 0.09, 0.004]} at={[0, 0.04, 0]} material={mat.charcoal} radius={0} cast={false}/>
-            </group>
-            <group ref={minute} userData={LIVE} position-z={0.05}>
-                <Box size={[0.009, 0.135, 0.004]} at={[0, 0.062, 0]} material={mat.charcoal} radius={0} cast={false}/>
-            </group>
+            <Model name="extras" part="clock"/>
+            <Hand part="hourHand" z={0.0315} turn={hour}/>
+            <Hand part="minuteHand" z={0.035} turn={minute}/>
+            <Hand part="secondHand" z={0.0385} turn={second}/>
         </group>
     );
 };
@@ -260,27 +252,25 @@ const Room = () => (
         <mesh rotation-x={-Math.PI / 2} material={mat.floor} receiveShadow>
             <planeGeometry args={[S, S]}/>
         </mesh>
-        <mesh position={[RUG.position[0], 0.012, RUG.position[2]]} material={[mat.cushion, mat.rug, mat.rug]} receiveShadow>
-            <cylinderGeometry args={[RUG.radius, RUG.radius, 0.024, 64]}/>
-        </mesh>
+        <group position={[RUG.position[0], 0, RUG.position[2]]}><Model name="rug"/></group>
 
         {/* Back wall */}
         <group position-z={-S / 2}>
-            <WindowWall/>
+            <Box size={[S + T, H, T]} at={[-T / 2, H / 2, -T / 2]} material={mat.wall} radius={0} cast={false}/>
+            <Panelling length={S}/>
+            <Interactive station="links" marker={[BACK_WALL.corkboard[0], BACK_WALL.corkboard[1] + 0.45, 0.08]}>
+                <Corkboard at={BACK_WALL.corkboard}/>
+            </Interactive>
+            <WallShelf at={BACK_WALL.shelf}/>
         </group>
 
         {/* Left wall: local x runs towards the back of the room. */}
         <group position-x={-S / 2} rotation-y={Math.PI / 2}>
-            <Box size={[S, H, T]} at={[0, H / 2, -T / 2]} material={mat.wall} radius={0} cast={false}/>
-            <Panelling length={S}/>
+            <WindowWall/>
             <Interactive station="education" marker={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1] + 0.42, 0.08]}>
                 <CrestFrame at={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1]]}/>
             </Interactive>
-            <Interactive station="links" marker={[-LEFT_WALL.corkboard[0], LEFT_WALL.corkboard[1] + 0.45, 0.08]}>
-                <Corkboard at={[-LEFT_WALL.corkboard[0], LEFT_WALL.corkboard[1]]}/>
-            </Interactive>
             <Clock at={[-LEFT_WALL.clock[0], LEFT_WALL.clock[1]]}/>
-            <WallShelf at={[-LEFT_WALL.shelf[0], LEFT_WALL.shelf[1]]}/>
         </group>
 
         <StringLights/>

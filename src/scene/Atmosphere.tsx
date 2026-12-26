@@ -13,10 +13,11 @@ import {
 import {dayNight} from "./dayNight";
 import {ROOM, WINDOW} from "./layout";
 import {ignorePointer} from "./pointer";
-import {glowTexture, seeded} from "./textures";
+import {glowTexture} from "./textures";
+import {seeded} from "./seeded";
 
 const REACH = 2.9;
-const SLANT = -0.75;
+const SLANT = 0.55;
 
 /** Sunlight, or faint moonlight, falling through the window panes onto the floor. */
 const WindowLight = () => {
@@ -52,14 +53,14 @@ const WindowLight = () => {
     }), []);
 
     const geometry = useMemo(() => {
-        const left = WINDOW.x - WINDOW.width / 2;
-        const right = WINDOW.x + WINDOW.width / 2;
-        const back = -ROOM.size / 2 + 0.02;
+        const near = WINDOW.z + WINDOW.width / 2;
+        const far = WINDOW.z - WINDOW.width / 2;
+        const wall = -ROOM.size / 2 + 0.02;
         // Just above the rug
         const y = 0.027;
         const g = new BufferGeometry();
         g.setAttribute("position", new Float32BufferAttribute([
-            left, y, back, right, y, back, left + SLANT, y, back + REACH, right + SLANT, y, back + REACH,
+            wall, y, near, wall, y, far, wall + REACH, y, near + SLANT, wall + REACH, y, far + SLANT,
         ], 3));
         g.setAttribute("uv", new Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2));
         g.setIndex([0, 2, 1, 1, 2, 3]);
@@ -97,9 +98,9 @@ const Dust = () => {
         const position = geometry.getAttribute("position");
         seeds.forEach(([a, b, c, d], i) => position.setXYZ(
             i,
-            WINDOW.x + (a - 0.55) * WINDOW.width + Math.sin(time * 0.17 + d * 9) * 0.22,
-            0.15 + ((b * 2.3 + time * (0.012 + d * 0.02)) % 2.3),
             -ROOM.size / 2 + 0.25 + c * 2 + Math.cos(time * 0.13 + a * 9) * 0.2,
+            0.15 + ((b * 2.3 + time * (0.012 + d * 0.02)) % 2.3),
+            WINDOW.z + (a - 0.4) * WINDOW.width + Math.sin(time * 0.17 + d * 9) * 0.22,
         ));
         position.needsUpdate = true;
         material.opacity = 0.55 - 0.35 * dayNight.mix;

@@ -8,6 +8,7 @@ import {
     PlaneGeometry,
     type Group,
     type Material,
+    type Mesh,
     type MeshStandardMaterial,
 } from "three";
 import {bookPages, leafCount} from "../../content/pages";
@@ -88,6 +89,9 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
     const {image} = useTexture(project.image) as { image: HTMLImageElement };
     const book = useRef<Group>(null);
     const cover = useRef<Group>(null);
+    /** Pages that cannot be seen while the book is shut, and so need not be drawn. */
+    const inside = useRef<Group>(null);
+    const insideCover = useRef<Mesh>(null);
     const out = useRef(0);
     const open = useRef(0);
     const isOpen = useStudio((s) => s.focus === project.id);
@@ -124,6 +128,8 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
         if (!book.current || !cover.current) return;
         const dt = Math.min(delta, 0.05);
         const settled = isOpen ? out.current > 0.999 && open.current > 0.999 : out.current < 0.001 && open.current < 0.001;
+        if (inside.current) inside.current.visible = isOpen || open.current > 0.002;
+        if (insideCover.current) insideCover.current.visible = isOpen || open.current > 0.002;
         if (settled) return;
         // Out first and then open; on the way back, close first and then in.
         out.current = MathUtils.damp(out.current, isOpen || open.current > 0.35 ? 1 : 0, 5, dt);
@@ -162,19 +168,21 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
                     <Box size={[W, H, 0.005]} at={[W / 2, 0, 0]} material={material} radius={0.002}/>
                     <Box size={[0.006, H, BLOCK + 0.01]} at={[-0.002, 0, BLOCK / 2 + 0.002]} material={material} radius={0.002}/>
                     <Box size={[PAGE.w, PAGE.h, BLOCK]} at={[PAGE.w / 2, 0, BLOCK / 2 + 0.0025]} material={mat.paper} radius={0}/>
+                    <group ref={inside}>
                     <mesh position={[PAGE.w / 2, 0, BLOCK + 0.0036]} material={pages[pages.length - 1]}>
                         <planeGeometry args={[PAGE.w, PAGE.h]}/>
                     </mesh>
                     {Array.from({length: leaves}, (_, i) => (
                         <Leaf key={i} owner={project.id} index={i} count={leaves} front={pages[1 + i * 2]} back={pages[2 + i * 2]}/>
                     ))}
+                    </group>
                     <group ref={cover} position-z={BLOCK + 0.0085}>
                         <Box size={[W, H, 0.005]} at={[W / 2, 0, 0]} material={material} radius={0.002}/>
                         <mesh position={[W / 2, 0, 0.0028]}>
                             <planeGeometry args={[W - 0.004, H - 0.004]}/>
                             <meshStandardMaterial map={coverMap} roughness={0.55}/>
                         </mesh>
-                        <mesh position={[PAGE.w / 2, 0, -0.0028]} rotation-y={Math.PI} material={pages[0]}>
+                        <mesh ref={insideCover} position={[PAGE.w / 2, 0, -0.0028]} rotation-y={Math.PI} material={pages[0]}>
                             <planeGeometry args={[PAGE.w, PAGE.h]}/>
                         </mesh>
                     </group>

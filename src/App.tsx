@@ -2,6 +2,7 @@ import {lazy, Suspense} from "react";
 import {SceneBoundary} from "./fallback/SceneBoundary";
 import TextVersion from "./fallback/TextVersion";
 import {useStudio} from "./store/studio";
+import Clouds from "./ui/Clouds";
 import InfoPanel from "./ui/InfoPanel";
 import Intro from "./ui/Intro";
 import Toolbar from "./ui/Toolbar";
@@ -24,6 +25,7 @@ export default function App() {
 
     return (
         <main className="day-sky fixed inset-0 overflow-hidden">
+            <Clouds paused={night}/>
             <div className={`night-sky absolute inset-0 transition-opacity duration-1000 ${night ? "" : "opacity-0"}`}/>
             <SceneBoundary onError={() => setTextMode(true)}>
                 <Suspense fallback={null}>

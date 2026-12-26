@@ -6,6 +6,7 @@ import {
     PMREMGenerator,
     Vector3,
     type DirectionalLight,
+    type Group,
     type HemisphereLight,
     type PointLight,
 } from "three";
@@ -40,6 +41,9 @@ const Lighting = () => {
     const ceiling = useRef<PointLight>(null);
     const floorLamp = useRef<PointLight>(null);
     const deskLamp = useRef<PointLight>(null);
+    const lamps = useRef<Group>(null);
+    const camera = useThree((s) => s.camera);
+    const ready = useStudio((s) => s.ready);
     /** 0 is full day, 1 is full night, -1 is not set up yet. */
     const mix = useRef(-1);
 
@@ -65,6 +69,19 @@ const Lighting = () => {
         };
     }, [gl, scene]);
 
+    // Lamps cost time on every pixel even when dark, so by day they are switched off completely.
+    // Shaders for the lit room are prepared early, so the first switch to night does not stutter.
+    useEffect(() => {
+        if (!ready) return;
+        const timer = setTimeout(() => {
+            if (!lamps.current || lamps.current.visible) return;
+            lamps.current.visible = true;
+            gl.compile(scene, camera);
+            lamps.current.visible = false;
+        }, 900);
+        return () => clearTimeout(timer);
+    }, [ready, gl, scene, camera]);
+
     useFrame((_, delta) => {
         const goal = night ? 1 : 0;
         if (mix.current === goal) return;
@@ -74,6 +91,7 @@ const Lighting = () => {
         if (Math.abs(t - goal) < 0.002) t = goal;
         mix.current = t;
         dayNight.mix = t;
+        if (lamps.current) lamps.current.visible = t > 0;
 
         key.current.color.lerpColors(DAY.key, NIGHT.key, t);
         key.current.intensity = MathUtils.lerp(2.25, 0.55, t);
@@ -107,10 +125,12 @@ const Lighting = () => {
                 shadow-normalBias={0.025}
                 shadow-radius={5}
             />
+            <group ref={lamps} visible={false}>
             {/* Lights the whole room at night, as if from the string lights. */}
             <pointLight ref={ceiling} position={[-0.2, 2.7, 0.2]} color="#ffcf98" distance={12} decay={1.4}/>
             <pointLight ref={floorLamp} position={[lampX - 0.1, 1.5, lampZ + 0.1]} color="#ffb566" distance={6} decay={1.8}/>
-            <pointLight ref={deskLamp} position={[deskX + 0.12, 1.12, deskZ + 0.58]} color="#ffc27a" distance={3} decay={1.8}/>
+            <pointLight ref={deskLamp} position={[deskX - 0.58, 1.12, deskZ + 0.12]} color="#ffc27a" distance={3} decay={1.8}/>
+            </group>
         </>
     );
 };

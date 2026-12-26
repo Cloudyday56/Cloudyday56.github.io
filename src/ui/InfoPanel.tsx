@@ -1,10 +1,10 @@
 import {useEffect, useRef, useState} from "react";
 import {LABELS, type StationId} from "../content/menu";
 import {leafCount} from "../content/pages";
-import {projects, type Project} from "../content/projects";
+import {isBook, projects, type Project} from "../content/projects";
 import {TOUR, type TourStep} from "../content/tour";
 import {useStudio} from "../store/studio";
-import {About, Bio, Education, InterestDetails, JobDetails, Links, ProjectDetails} from "./Content";
+import {Bio, CourseDetails, Education, JobDetails, Links, ProjectDetails, School, Work} from "./Content";
 import Icon from "./Icon";
 import TourControls from "./TourControls";
 import {panelSpace} from "./panelLayout";
@@ -26,24 +26,30 @@ const PageTurner = ({project}: { project: Project }) => {
 };
 
 const PanelContent = ({station, part}: { station: StationId; part?: TourStep["part"] }) => {
-    if (part?.kind === "bio") return <Bio/>;
-    if (part?.kind === "job") return <JobDetails employer={part.employer} job={part.job}/>;
+    switch (part?.kind) {
+        case "school":
+            return <School/>;
+        case "course":
+            return <CourseDetails course={part.course}/>;
+        case "job":
+            return <JobDetails employer={part.employer} job={part.job}/>;
+    }
 
     switch (station) {
         case "about":
-            return <About/>;
-        case "education":
-            return <Education/>;
+            return <Bio/>;
         case "links":
             return <Links/>;
-        case "guitar":
-            return <InterestDetails id={station}/>;
+        case "work":
+            return <Work/>;
+        case "education":
+            return <Education/>;
         default: {
             const project = projects.find((p) => p.id === station);
             if (!project) return null;
             return (
                 <>
-                    <PageTurner project={project}/>
+                    {isBook(project) && <PageTurner project={project}/>}
                     <ProjectDetails project={project}/>
                 </>
             );
@@ -94,7 +100,7 @@ const InfoPanel = () => {
     // Visitors who start reading or scrolling keep the page until they press play again.
     const holdTour = step ? () => setTourPaused(true) : undefined;
 
-    const {right, bottom} = panelSpace(width, height, focus);
+    const {right, bottom} = panelSpace(width, height);
     const place = bottom
         ? {left: 0, right: 0, bottom: 0, height: bottom}
         : {right: 0, top: 0, maxHeight: "100%", width: right};

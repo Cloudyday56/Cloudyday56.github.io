@@ -1,3 +1,4 @@
+import {unlockAudio} from "../audio/music";
 import {useStudio} from "../store/studio";
 import Icon from "./Icon";
 
@@ -23,7 +24,10 @@ const Toolbar = () => {
                     <Icon name="play"/>
                     {finished ? "Replay tour" : "Play tour"}
                 </button>
-                <button type="button" className={`round-button ${music ? "bg-honey" : "bg-cream"}`} onClick={toggleMusic}
+                <button type="button" className={`round-button ${music ? "bg-honey" : "bg-cream"}`} onClick={() => {
+                            if (!music) unlockAudio();
+                            toggleMusic();
+                        }}
                         aria-label="Music" aria-pressed={music}>
                     <Icon name="music"/>
                 </button>

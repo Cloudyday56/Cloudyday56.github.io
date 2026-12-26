@@ -1,12 +1,14 @@
 import type {ReactNode} from "react";
-import {Interactive} from "./Interactive";
+import {playGuitar} from "../audio/music";
+import {Egg} from "./Egg";
 import {LAYOUT} from "./layout";
 import {MergeStatic} from "./MergeStatic";
+import {Model} from "./Model";
 import {Bookshelf} from "./objects/Bookshelf";
 import {Bin, Cabinet} from "./objects/Cabinet";
-import {Chair, Desk} from "./objects/Desk";
-import {Guitar} from "./objects/Guitar";
-import {Basket, Beanbag, BookPile, FloorLamp, Pouf, SideTable} from "./objects/Lounge";
+import {Desk} from "./objects/Desk";
+import {Easel} from "./objects/Easel";
+import {BookPile, FloorLamp, SideTable} from "./objects/Lounge";
 import {PcTable} from "./objects/Pc";
 import {Plant} from "./objects/Plants";
 import {blockPointer} from "./pointer";
@@ -23,22 +25,21 @@ const Furniture = () => (
         <Place at="cabinet"><Cabinet/></Place>
         <Place at="bin"><Bin/></Place>
         <Place at="desk"><Desk/></Place>
-        <Place at="chair"><Chair/></Place>
+        <Place at="chair"><Model name="chair"/></Place>
         <Place at="pcTable"><PcTable/></Place>
         <Place at="bookshelf"><Bookshelf/></Place>
-        <Place at="guitar">
-            <Interactive station="guitar" marker={[0, 1.48, -0.1]}>
-                <group scale={1.25}><Guitar/></group>
-            </Interactive>
+        <Place at="easel"><Easel/></Place>
+        <Place at="guitar" scale={1.25}>
+            <Egg onActivate={playGuitar}><MergeStatic><Model name="guitar"/></MergeStatic></Egg>
         </Place>
-        <Place at="basket"><Basket/></Place>
-        <Place at="beanbag"><Beanbag/></Place>
+        <Place at="basket"><Model name="lounge" part="basket"/></Place>
+        <Place at="beanbag"><Model name="beanbag"/></Place>
         <Place at="floorLamp"><FloorLamp/></Place>
         <Place at="sideTable"><SideTable/></Place>
-        <Place at="pouf"><Pouf/></Place>
+        <Place at="pouf"><Model name="lounge" part="pouf"/></Place>
         <Place at="bookPile"><BookPile/></Place>
-        <Place at="tallPlant"><Plant kind="tall"/></Place>
-        <Place at="cornerPlant" scale={0.95}><Plant kind="broad"/></Place>
+        <Place at="tallPlant" scale={0.92}><Plant kind="tall"/></Place>
+        <Place at="cornerPlant" scale={0.8}><Plant kind="broad"/></Place>
         </MergeStatic>
     </group>
 );
