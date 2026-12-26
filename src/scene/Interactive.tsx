@@ -1,0 +1,111 @@
+import {useEffect, useMemo, useRef, type ReactNode} from "react";
+import {useFrame, useThree} from "@react-three/fiber";
+import {
+    CanvasTexture,
+    MathUtils,
+    MeshBasicMaterial,
+    SRGBColorSpace,
+    SpriteMaterial,
+    type Group,
+    type Sprite,
+} from "three";
+import type {StationId} from "../content/menu";
+import {useStudio} from "../store/studio";
+import {LIVE} from "./live";
+import {MergeStatic} from "./MergeStatic";
+import {DRAG_LIMIT, isShown} from "./pointer";
+import {useGlow} from "./useGlow";
+
+/** Fingers need bigger targets than a mouse does. */
+const isTouch = window.matchMedia("(pointer: coarse)").matches;
+const DOT_SIZE = isTouch ? 0.32 : 0.23;
+const TAP_RADIUS = isTouch ? 0.3 : 0.16;
+/** Not drawn, but still clickable. */
+const tapMaterial = new MeshBasicMaterial({visible: false});
+let markerMaterial: SpriteMaterial | undefined;
+
+function getMarkerMaterial() {
+    if (markerMaterial) return markerMaterial;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const ctx = canvas.getContext("2d")!;
+    const disc = (radius: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(32, 32, radius, 0, Math.PI * 2);
+        ctx.fill();
+    };
+    disc(30, "rgba(217, 142, 50, 0.45)");
+    disc(20, "#fff6e6");
+    disc(10, "#d98e32");
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    markerMaterial = new SpriteMaterial({map, transparent: true, depthWrite: false, toneMapped: false});
+    return markerMaterial;
+}
+
+interface InteractiveProps {
+    station: StationId;
+    /** Where the floating dot sits, in the parent's space. */
+    marker: [number, number, number];
+    children: ReactNode;
+}
+
+/** Makes an object clickable, with a hover glow and a dot that shows it can be opened. */
+export const Interactive = ({station, marker, children}: InteractiveProps) => {
+    const object = useRef<Group>(null);
+    const dot = useRef<Sprite>(null);
+    const material = useMemo(getMarkerMaterial, []);
+    const hovered = useStudio((s) => s.hovered === station && s.focus === null);
+    const {open, setHovered} = useStudio.getState();
+
+    useGlow(object, hovered);
+
+    useFrame(({clock}, delta) => {
+        if (!dot.current) return;
+        const {focus, entered} = useStudio.getState();
+        const goal = focus !== null || !entered ? 0 : (hovered ? DOT_SIZE * 1.3 : DOT_SIZE) + Math.sin(clock.elapsedTime * 2.5) * 0.012;
+        const size = MathUtils.damp(dot.current.scale.x, goal, 10, delta);
+        dot.current.scale.setScalar(size);
+        dot.current.visible = size > 0.01;
+    });
+
+    return (
+        <group
+            userData={LIVE}
+            onClick={(e) => {
+                if (!isShown(e.object)) return;
+                e.stopPropagation();
+                if (e.delta <= DRAG_LIMIT && useStudio.getState().focus === null) open(station);
+            }}
+            onPointerOver={(e) => {
+                if (!isShown(e.object)) return;
+                e.stopPropagation();
+                if (e.pointerType === "mouse") setHovered(station);
+            }}
+            onPointerOut={() => {
+                if (useStudio.getState().hovered === station) setHovered(null);
+            }}
+        >
+            <group ref={object}><MergeStatic>{children}</MergeStatic></group>
+            <sprite ref={dot} position={marker} scale={DOT_SIZE} material={material}/>
+            <mesh position={marker} material={tapMaterial}>
+                <sphereGeometry args={[TAP_RADIUS, 8, 6]}/>
+            </mesh>
+        </group>
+    );
+};
+
+/** Pointer over clickable objects, grab hand everywhere else. */
+export const CanvasCursor = () => {
+    const canvas = useThree((s) => s.gl.domElement);
+    const hovered = useStudio((s) => s.hovered);
+    const overEgg = useStudio((s) => s.overEgg);
+    const focus = useStudio((s) => s.focus);
+
+    useEffect(() => {
+        canvas.style.cursor = overEgg || (hovered && !focus) ? "pointer" : focus ? "default" : "grab";
+    }, [canvas, hovered, overEgg, focus]);
+
+    return null;
+};
