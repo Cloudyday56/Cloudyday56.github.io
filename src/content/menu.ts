@@ -4,7 +4,6 @@ export const LABELS = {
     education: "Education",
     stockmounts: "StockMounts",
     "gm-platform": "GM-platform",
-    console: "GM-platform",
     guitar: "Guitar",
     links: "Links",
 };

@@ -1,11 +1,9 @@
 import {useMemo} from "react";
-import {useTexture} from "@react-three/drei";
-import {SRGBColorSpace, Vector2} from "three";
-import {projects} from "../../content/projects";
+import {Vector2} from "three";
 import {Box} from "../Box";
 import {beanbag} from "../geometry";
-import {Interactive} from "../Interactive";
 import {mat} from "../materials";
+import {PingPong} from "./PingPong";
 
 export const Beanbag = () => {
     const {geometry, peak} = useMemo(beanbag, []);
@@ -19,38 +17,6 @@ export const Beanbag = () => {
                 <Box size={[0.34, 0.32, 0.12]} at={[0, 0, 0]} material={mat.cushion} radius={0.055}/>
             </group>
         </>
-    );
-};
-
-const CONSOLE_GAME = projects.find((p) => p.id === "gm-platform")!;
-
-const Console = () => {
-    const map = useTexture(CONSOLE_GAME.image, (t) => {
-        t.colorSpace = SRGBColorSpace;
-    });
-    return (
-        // Propped up so the screen faces the visitor
-        <group position={[0, 0.51, 0]} rotation={[-0.95, 0, 0]}>
-            <Box size={[0.36, 0.155, 0.022]} at={[0, 0, 0]} material={mat.charcoal} radius={0.01}/>
-            <Box size={[0.07, 0.157, 0.026]} at={[-0.165, 0, 0]} material={mat.mug} radius={0.012}/>
-            <Box size={[0.07, 0.157, 0.026]} at={[0.165, 0, 0]} material={mat.beanbag} radius={0.012}/>
-            <mesh position-z={0.0125}>
-                <planeGeometry args={[0.235, 0.131]}/>
-                <meshBasicMaterial map={map} toneMapped={false}/>
-            </mesh>
-            {[[-0.165, 0.035], [0.165, -0.03]].map(([x, y]) => (
-                <mesh key={x} position={[x, y, 0.019]} rotation-x={Math.PI / 2} material={mat.charcoal}>
-                    <cylinderGeometry args={[0.013, 0.013, 0.014, 18]}/>
-                </mesh>
-            ))}
-            {[[0, 0.014], [0, -0.014], [0.014, 0], [-0.014, 0]].flatMap(([dx, dy]) =>
-                [[-0.165, -0.03], [0.165, 0.035]].map(([x, y]) => (
-                    <mesh key={`${dx}${dy}${x}`} position={[x + dx, y + dy, 0.014]} material={mat.cream}>
-                        <sphereGeometry args={[0.0055, 8, 6]}/>
-                    </mesh>
-                )),
-            )}
-        </group>
     );
 };
 
@@ -68,7 +34,7 @@ export const SideTable = () => (
                 </group>
             </group>
         ))}
-        <Interactive station="console" marker={[0, 0.76, 0]}><Console/></Interactive>
+        <group position={[0.02, 0.4375, 0]} rotation-y={0.75}><PingPong/></group>
     </>
 );
 

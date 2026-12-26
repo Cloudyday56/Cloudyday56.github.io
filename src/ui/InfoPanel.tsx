@@ -1,12 +1,29 @@
 import {useEffect, useRef, useState} from "react";
 import {LABELS, type StationId} from "../content/menu";
-import {projects} from "../content/projects";
+import {leafCount} from "../content/pages";
+import {projects, type Project} from "../content/projects";
 import {TOUR, type TourStep} from "../content/tour";
 import {useStudio} from "../store/studio";
 import {About, Bio, Education, InterestDetails, JobDetails, Links, ProjectDetails} from "./Content";
 import Icon from "./Icon";
 import TourControls from "./TourControls";
 import {panelSpace} from "./panelLayout";
+
+/** Turns the pages of the open 3D book, for keyboards and small screens. */
+const PageTurner = ({project}: { project: Project }) => {
+    const leaf = useStudio((s) => s.bookLeaf);
+    const last = leaf >= leafCount(project);
+    return (
+        <button
+            type="button"
+            onClick={() => useStudio.getState().setBookLeaf(last ? 0 : leaf + 1)}
+            className="pill mb-4 flex items-center gap-2 bg-sand hover:bg-honey"
+        >
+            <Icon name="page"/>
+            {last ? "Back to the first page" : "Turn the page"}
+        </button>
+    );
+};
 
 const PanelContent = ({station, part}: { station: StationId; part?: TourStep["part"] }) => {
     if (part?.kind === "bio") return <Bio/>;
@@ -22,8 +39,14 @@ const PanelContent = ({station, part}: { station: StationId; part?: TourStep["pa
         case "guitar":
             return <InterestDetails id={station}/>;
         default: {
-            const project = projects.find((p) => p.id === (station === "console" ? "gm-platform" : station));
-            return project ? <ProjectDetails project={project}/> : null;
+            const project = projects.find((p) => p.id === station);
+            if (!project) return null;
+            return (
+                <>
+                    <PageTurner project={project}/>
+                    <ProjectDetails project={project}/>
+                </>
+            );
         }
     }
 };

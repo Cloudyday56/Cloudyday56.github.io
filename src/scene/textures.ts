@@ -1,5 +1,6 @@
 import {CanvasTexture, NearestFilter, RepeatWrapping, SRGBColorSpace} from "three";
 import type {Project} from "../content/projects";
+import type {Page} from "../content/pages";
 import {profile} from "../content/profile";
 import {work} from "../content/work";
 
@@ -259,4 +260,57 @@ export function glowTexture() {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 64, 64);
     return new CanvasTexture(canvas);
+}
+
+/** One printed page of a project's book. */
+export function pageTexture(project: Project, page: Page, image: CanvasImageSource & { width: number; height: number }, side: "left" | "right") {
+    return paint(700, 900, (ctx) => {
+        ctx.fillStyle = "#fffaf0";
+        ctx.fillRect(0, 0, 700, 900);
+        // Shading towards the spine
+        const spine = side === "left" ? 700 : 0;
+        const shade = ctx.createLinearGradient(spine, 0, side === "left" ? 560 : 140, 0);
+        shade.addColorStop(0, "rgba(120, 80, 45, 0.3)");
+        shade.addColorStop(1, "rgba(120, 80, 45, 0)");
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 700, 900);
+
+        ctx.fillStyle = "#46301f";
+        if (page.kind === "picture") {
+            const w = 580;
+            const h = (w * image.height) / image.width;
+            const y = (900 - h) / 2 - 20;
+            roundRect(ctx, 50, y - 10, w + 20, h + 20, 6, "#ffffff");
+            ctx.strokeStyle = "#e2cfae";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(50, y - 10, w + 20, h + 20);
+            ctx.drawImage(image, 60, y, w, h);
+            return;
+        }
+        if (page.kind === "story") {
+            ctx.font = `700 62px ${FONT}`;
+            ctx.fillText(project.name, 70, 170);
+            ctx.fillStyle = "#d98e32";
+            ctx.fillRect(70, 200, 90, 7);
+            ctx.fillStyle = "#46301f";
+            ctx.font = `400 38px ${FONT}`;
+            wrap(ctx, project.description, 560).forEach((line, i) => ctx.fillText(line, 70, 285 + i * 58));
+            return;
+        }
+        if (page.title) {
+            ctx.font = `700 48px ${FONT}`;
+            ctx.fillText(page.title, 70, 150);
+            ctx.fillStyle = "#d98e32";
+            ctx.fillRect(70, 178, 90, 7);
+        }
+        page.facts.forEach(({label, value}, i) => {
+            const y = 275 + i * 180;
+            ctx.fillStyle = "#8a6a4c";
+            ctx.font = `400 32px ${FONT}`;
+            ctx.fillText(label, 70, y);
+            ctx.fillStyle = "#46301f";
+            ctx.font = `700 42px ${FONT}`;
+            ctx.fillText(value, 70, y + 56);
+        });
+    });
 }

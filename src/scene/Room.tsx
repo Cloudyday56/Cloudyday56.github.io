@@ -13,13 +13,15 @@ import {
     type Group,
     type InstancedMesh,
 } from "three";
+import {useStudio} from "../store/studio";
 import {links} from "../content/links";
 import {profile} from "../content/profile";
 import {Box} from "./Box";
+import {Egg} from "./Egg";
 import {dayNight} from "./dayNight";
 import {hangingWire} from "./geometry";
 import {Interactive} from "./Interactive";
-import {BACK_WALL, LEFT_WALL, ROOM, RUG} from "./layout";
+import {LEFT_WALL, ROOM, RUG, WINDOW} from "./layout";
 import {LIVE} from "./live";
 import {MergeStatic} from "./MergeStatic";
 import {mat} from "./materials";
@@ -61,7 +63,7 @@ const Panelling = ({length}: { length: number }) => {
 
 const Curtain = ({width}: { width: number }) => {
     const geometry = useMemo(() => {
-        const g = new PlaneGeometry(width, 1.62, 40, 1);
+        const g = new PlaneGeometry(width, WINDOW.top + 0.1, 40, 1);
         const p = g.getAttribute("position");
         for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / width) * Math.PI * 9) * 0.028);
         g.computeVertexNormals();
@@ -71,14 +73,15 @@ const Curtain = ({width}: { width: number }) => {
 };
 
 const WindowWall = () => {
-    const {x, width, bottom, top} = BACK_WALL.window;
+    const {x, width, bottom, top} = WINDOW;
     const from = -S / 2 - T;
     const left = x - width / 2;
     const right = x + width / 2;
     const middle = (bottom + top) / 2;
     const opening = top - bottom;
     const wall = {material: mat.wall, radius: 0, cast: false};
-    const frame = {material: mat.trim, radius: 0.01, cast: false};
+    const frame = {material: mat.trim, radius: 0.008, cast: false};
+    const panes = [1, 2].map((i) => left + (width * i) / 3);
 
     return (
         <>
@@ -86,27 +89,26 @@ const WindowWall = () => {
             <Box size={[S / 2 - right, H, T]} at={[(right + S / 2) / 2, H / 2, -T / 2]} {...wall}/>
             <Box size={[width, bottom, T]} at={[x, bottom / 2, -T / 2]} {...wall}/>
             <Box size={[width, H - top, T]} at={[x, (H + top) / 2, -T / 2]} {...wall}/>
-            <Panelling length={S}/>
+            <group position-x={(left - S / 2) / 2}><Panelling length={left + S / 2}/></group>
+            <group position-x={(right + S / 2) / 2}><Panelling length={S / 2 - right}/></group>
 
             <group position={[x, middle, -T + 0.01]} userData={LIVE}>
-                <WindowView width={width} height={opening}/>
+                <Egg onActivate={useStudio.getState().nextView}>
+                    <WindowView width={width} height={opening}/>
+                </Egg>
             </group>
-            <Box size={[width + 0.16, 0.08, 0.06]} at={[x, top + 0.03, 0.01]} {...frame}/>
-            <Box size={[width + 0.24, 0.05, 0.18]} at={[x, bottom - 0.02, 0.06]} {...frame}/>
-            <Box size={[0.08, opening, 0.06]} at={[left - 0.03, middle, 0.01]} {...frame}/>
-            <Box size={[0.08, opening, 0.06]} at={[right + 0.03, middle, 0.01]} {...frame}/>
-            <Box size={[0.045, opening, 0.04]} at={[x, middle, -T / 2]} {...frame}/>
-            <Box size={[width, 0.035, 0.04]} at={[x, bottom + opening * 0.7, -T / 2]} {...frame}/>
+            <Box size={[width + 0.12, 0.07, 0.07]} at={[x, top + 0.02, 0]} {...frame}/>
+            <Box size={[width + 0.12, 0.09, 0.12]} at={[x, bottom - 0.02, 0.01]} {...frame}/>
+            <Box size={[0.07, opening, 0.07]} at={[left - 0.02, middle, 0]} {...frame}/>
+            <Box size={[0.07, opening, 0.07]} at={[right + 0.02, middle, 0]} {...frame}/>
+            {panes.map((px) => <Box key={px} size={[0.04, opening, 0.05]} at={[px, middle, -T / 2]} {...frame}/>)}
+            <Box size={[width, 0.032, 0.045]} at={[x, bottom + opening * 0.3, -T / 2]} {...frame}/>
 
             <mesh position={[x, top + 0.13, 0.1]} rotation-z={Math.PI / 2} material={mat.brass}>
-                <cylinderGeometry args={[0.012, 0.012, width + 0.62, 10]}/>
+                <cylinderGeometry args={[0.012, 0.012, width + 0.5, 10]}/>
             </mesh>
-            <group position={[left - 0.1, top - 0.68, 0.1]}><Curtain width={0.36}/></group>
-            <group position={[right + 0.1, top - 0.68, 0.1]}><Curtain width={0.36}/></group>
-
-            {/* Sill plants */}
-            <group position={[left + 0.22, bottom + 0.005, 0.07]} scale={0.3}><Plant kind="grass" pot="pale"/></group>
-            <group position={[right - 0.2, bottom + 0.005, 0.07]} scale={0.26}><Plant kind="broad"/></group>
+            <group position={[left + 0.02, top / 2 + 0.07, 0.1]}><Curtain width={0.4}/></group>
+            <group position={[right - 0.02, top / 2 + 0.07, 0.1]}><Curtain width={0.4}/></group>
         </>
     );
 };
@@ -125,8 +127,8 @@ const Icon = ({src}: { src: string }) => {
 
 const Corkboard = ({at}: { at: Point }) => (
     <group position={[at[0], at[1], 0]}>
-        <Box size={[1.02, 0.7, 0.04]} at={[0, 0, 0.02]} material={mat.wood} radius={0.012}/>
-        <Box size={[0.93, 0.61, 0.02]} at={[0, 0, 0.036]} material={mat.cork} radius={0} cast={false}/>
+        <Box size={[1.02, 0.66, 0.04]} at={[0, 0, 0.02]} material={mat.wood} radius={0.012}/>
+        <Box size={[0.93, 0.57, 0.02]} at={[0, 0, 0.036]} material={mat.cork} radius={0} cast={false}/>
         {links.map(({label, icon}, i) => (
             <group key={label} position={[i * 0.43 - 0.215, i ? -0.03 : 0.02, 0.052]} rotation-z={i ? -0.05 : 0.06}>
                 <Box size={[0.36, 0.4, 0.008]} at={[0, 0, 0]} material={mat.paper} radius={0}/>
@@ -265,10 +267,6 @@ const Room = () => (
         {/* Back wall */}
         <group position-z={-S / 2}>
             <WindowWall/>
-            <Interactive station="links" marker={[BACK_WALL.corkboard[0], BACK_WALL.corkboard[1] + 0.47, 0.08]}>
-                <Corkboard at={BACK_WALL.corkboard}/>
-            </Interactive>
-            <Clock at={BACK_WALL.clock}/>
         </group>
 
         {/* Left wall: local x runs towards the back of the room. */}
@@ -278,6 +276,10 @@ const Room = () => (
             <Interactive station="education" marker={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1] + 0.42, 0.08]}>
                 <CrestFrame at={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1]]}/>
             </Interactive>
+            <Interactive station="links" marker={[-LEFT_WALL.corkboard[0], LEFT_WALL.corkboard[1] + 0.45, 0.08]}>
+                <Corkboard at={[-LEFT_WALL.corkboard[0], LEFT_WALL.corkboard[1]]}/>
+            </Interactive>
+            <Clock at={[-LEFT_WALL.clock[0], LEFT_WALL.clock[1]]}/>
             <WallShelf at={[-LEFT_WALL.shelf[0], LEFT_WALL.shelf[1]]}/>
         </group>
 

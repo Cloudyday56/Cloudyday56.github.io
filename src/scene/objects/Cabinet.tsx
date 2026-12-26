@@ -1,31 +1,9 @@
+import {Vector2} from "three";
 import {Box} from "../Box";
 import {mat} from "../materials";
 import {Plant} from "./Plants";
 
 const TOP = 0.62;
-
-/** Table tennis bat and ball, drawn over life size so they read from the panorama. */
-const PingPong = () => (
-    <>
-        <group position={[0.08, TOP, 0.02]} rotation={[-0.3, 0.25, 0]} scale={1.7}>
-            <group position-y={0.18} rotation-z={0.12}>
-                {([[0.0045, mat.rubber], [-0.0045, mat.charcoal]] as const).map(([z, material]) => (
-                    <mesh key={z} position-z={z} rotation-x={Math.PI / 2} scale={[1, 1, 1.05]} material={material} castShadow>
-                        <cylinderGeometry args={[0.075, 0.075, 0.004, 40]}/>
-                    </mesh>
-                ))}
-                <mesh rotation-x={Math.PI / 2} scale={[1, 1, 1.05]} material={mat.paleWood} castShadow>
-                    <cylinderGeometry args={[0.0765, 0.0765, 0.0055, 40]}/>
-                </mesh>
-                <Box size={[0.05, 0.03, 0.0145]} at={[0, -0.07, 0]} material={mat.paleWood} radius={0.005}/>
-                <Box size={[0.029, 0.1, 0.023]} at={[0, -0.13, 0]} material={mat.wood} radius={0.009}/>
-            </group>
-        </group>
-        <mesh position={[0.29, TOP + 0.036, 0.1]} material={mat.cream} castShadow receiveShadow>
-            <sphereGeometry args={[0.036, 24, 18]}/>
-        </mesh>
-    </>
-);
 
 export const Cabinet = () => (
     <>
@@ -47,18 +25,32 @@ export const Cabinet = () => (
             )),
         )}
         <group position={[-0.32, TOP, 0]} scale={0.42}><Plant kind="broad" pot="pale"/></group>
-        <PingPong/>
     </>
 );
 
+/** Outline of the can from the middle of its base, up the outside, over the edge and down the inside. */
+const CAN = [[0, 0], [0.098, 0], [0.104, 0.008], [0.132, 0.3], [0.124, 0.3], [0.097, 0.016], [0, 0.016]]
+    .map(([x, y]) => new Vector2(x, y));
+
+/** Crumpled paper: position, size and turn. */
+const PAPERS: [number, number, number, number, number][] = [
+    [-0.045, 0.2, 0.035, 0.058, 0.4],
+    [0.05, 0.21, 0.03, 0.052, 1.7],
+    [0.005, 0.2, -0.055, 0.055, 2.6],
+    [0.01, 0.265, 0.005, 0.05, 0.9],
+];
+
 export const Bin = () => (
     <>
-        <mesh position-y={0.15} material={mat.metal} castShadow receiveShadow>
-            <cylinderGeometry args={[0.13, 0.1, 0.3, 28, 1, true]}/>
+        <mesh material={mat.metal} castShadow receiveShadow>
+            <latheGeometry args={[CAN, 40]}/>
         </mesh>
-        {[[0, 0.25, 0.02, 0.065], [0.05, 0.27, -0.04, 0.05]].map(([x, y, z, r]) => (
-            <mesh key={x} position={[x, y, z]} material={mat.paper} castShadow>
-                <icosahedronGeometry args={[r, 0]}/>
+        <mesh position-y={0.3} rotation-x={Math.PI / 2} material={mat.brass} castShadow>
+            <torusGeometry args={[0.128, 0.006, 10, 44]}/>
+        </mesh>
+        {PAPERS.map(([x, y, z, r, turn]) => (
+            <mesh key={turn} position={[x, y, z]} rotation={[turn, turn * 2, 0]} material={mat.crumpled} castShadow receiveShadow>
+                <icosahedronGeometry args={[r, 1]}/>
             </mesh>
         ))}
     </>

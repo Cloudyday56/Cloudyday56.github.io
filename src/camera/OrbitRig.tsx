@@ -1,5 +1,5 @@
 import {useEffect, useRef} from "react";
-import {useThree} from "@react-three/fiber";
+import {useFrame, useThree} from "@react-three/fiber";
 import {CameraControls, CameraControlsImpl} from "@react-three/drei";
 import {MathUtils, PerspectiveCamera, Vector3} from "three";
 import {STATIONS} from "../scene/stations";
@@ -17,6 +17,12 @@ const MIN_DISTANCE = 5;
 const MAX_TURN = MathUtils.degToRad(33);
 const HOME_ANGLE = Math.PI / 4;
 
+/** The intro shows the room small, beside the text (or below it on tall screens). Shifts are shares of the screen. */
+const INTRO = {wide: {zoom: 1.5, right: 0.2, down: 0}, tall: {zoom: 1.08, right: 0, down: 0.17}};
+const SMOOTH_TIME = 0.35;
+/** The move into the studio is slower than normal camera moves. */
+const ENTER_TIME = 0.75;
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 function moveTo(controls: CameraControls, position: Vector3, target: Vector3, smooth: boolean) {
@@ -30,6 +36,7 @@ const OrbitRig = () => {
     const width = useThree((s) => s.size.width);
     const height = useThree((s) => s.size.height);
     const focus = useStudio((s) => s.focus);
+    const entered = useStudio((s) => s.entered);
     const resetCount = useStudio((s) => s.resetCount);
     const home = useRef(new Vector3());
     /** The view to go back to when an object is closed. */
@@ -50,6 +57,14 @@ const OrbitRig = () => {
 
         c.maxDistance = distance * 1.2;
         home.current.copy(HOME_DIRECTION).multiplyScalar(distance).add(TARGET);
+        if (!useStudio.getState().entered) {
+            const {zoom, right, down} = aspect < 1 ? INTRO.tall : INTRO.wide;
+            const metresPerPixel = (2 * Math.tan(halfV) * distance * zoom) / height;
+            c.enabled = false;
+            moveTo(c, HOME_DIRECTION.clone().multiplyScalar(distance * zoom).add(TARGET), TARGET, false);
+            void c.setFocalOffset(-right * width * metresPerPixel, -down * height * metresPerPixel, 0, false);
+            return;
+        }
         if (useStudio.getState().focus) return;
         if (useStudio.getState().moved) {
             // Keep the visitor's angle and only pull the zoom back within range.
@@ -58,6 +73,25 @@ const OrbitRig = () => {
             moveTo(c, home.current, TARGET, false);
         }
     }, [camera, width, height]);
+
+    // The room turns gently behind the intro.
+    useFrame(({clock}) => {
+        if (entered || reducedMotion.matches) return;
+        void controls.current?.rotateAzimuthTo(HOME_ANGLE + Math.sin(clock.elapsedTime * 0.35) * 0.3, false);
+    });
+
+    useEffect(() => {
+        const c = controls.current;
+        if (!c || !entered) return;
+        c.smoothTime = ENTER_TIME;
+        moveTo(c, home.current, TARGET, true);
+        void c.setFocalOffset(0, 0, 0, !reducedMotion.matches);
+        c.enabled = true;
+        const timer = setTimeout(() => {
+            c.smoothTime = SMOOTH_TIME;
+        }, ENTER_TIME * 3000);
+        return () => clearTimeout(timer);
+    }, [entered]);
 
     // Zoom in on the open object, and return to the exact same view afterwards.
     useEffect(() => {
@@ -108,7 +142,6 @@ const OrbitRig = () => {
             maxAzimuthAngle={HOME_ANGLE + MAX_TURN}
             minPolarAngle={0.7}
             maxPolarAngle={1.38}
-            smoothTime={0.35}
             draggingSmoothTime={0.12}
             dollySpeed={0.6}
             mouseButtons={{

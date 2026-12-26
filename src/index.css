@@ -17,9 +17,9 @@ body {
 
 .night-sky {
     background:
-        radial-gradient(ellipse 60% 45% at 22% 24%, rgba(122, 92, 170, 0.45), transparent),
-        radial-gradient(ellipse 55% 50% at 82% 70%, rgba(62, 96, 170, 0.4), transparent),
-        linear-gradient(#0d1130, #1e2150 55%, #352c5c);
+        radial-gradient(ellipse 60% 45% at 22% 24%, rgba(84, 62, 130, 0.28), transparent),
+        radial-gradient(ellipse 55% 50% at 82% 70%, rgba(36, 62, 122, 0.26), transparent),
+        linear-gradient(#03050f, #080c20 55%, #120f28);
 }
 
 canvas {

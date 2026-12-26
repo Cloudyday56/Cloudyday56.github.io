@@ -2,49 +2,26 @@ import {useEffect, useMemo, useRef, type ReactNode} from "react";
 import {useFrame, useThree} from "@react-three/fiber";
 import {
     CanvasTexture,
-    Color,
     MathUtils,
-    Mesh,
     MeshBasicMaterial,
-    MeshStandardMaterial,
     SRGBColorSpace,
     SpriteMaterial,
     type Group,
-    type Material,
     type Sprite,
 } from "three";
 import type {StationId} from "../content/menu";
 import {useStudio} from "../store/studio";
 import {LIVE} from "./live";
 import {MergeStatic} from "./MergeStatic";
-import {isShown} from "./pointer";
+import {DRAG_LIMIT, isShown} from "./pointer";
+import {useGlow} from "./useGlow";
 
-/** Pointer travel, in pixels, above which a press counts as a drag. */
-const DRAG_LIMIT = 6;
 /** Fingers need bigger targets than a mouse does. */
 const isTouch = window.matchMedia("(pointer: coarse)").matches;
 const DOT_SIZE = isTouch ? 0.32 : 0.23;
 const TAP_RADIUS = isTouch ? 0.3 : 0.16;
 /** Not drawn, but still clickable. */
 const tapMaterial = new MeshBasicMaterial({visible: false});
-const GLOW = new Color("#ffb45a");
-
-const glowing = new WeakMap<Material, Material>();
-
-/** Materials are shared across the room, so a hovered object gets brighter copies. */
-function glow(material: Material) {
-    if (!(material instanceof MeshStandardMaterial)) return material;
-    let copy = glowing.get(material) as MeshStandardMaterial | undefined;
-    if (!copy) {
-        copy = material.clone();
-        glowing.set(material, copy);
-    }
-    const lit = material.emissiveIntensity > 0 && material.emissive.getHex() !== 0;
-    copy.emissive.copy(lit ? material.emissive : GLOW);
-    copy.emissiveIntensity = lit ? material.emissiveIntensity + 0.3 : 0.22;
-    return copy;
-}
-
 let markerMaterial: SpriteMaterial | undefined;
 
 function getMarkerMaterial() {
@@ -82,21 +59,12 @@ export const Interactive = ({station, marker, children}: InteractiveProps) => {
     const hovered = useStudio((s) => s.hovered === station && s.focus === null);
     const {open, setHovered} = useStudio.getState();
 
-    useEffect(() => {
-        if (!hovered || !object.current) return;
-        const originals = new Map<Mesh, Mesh["material"]>();
-        object.current.traverse((child) => {
-            if (!(child instanceof Mesh)) return;
-            originals.set(child, child.material);
-            child.material = Array.isArray(child.material) ? child.material.map(glow) : glow(child.material);
-        });
-        return () => originals.forEach((original, mesh) => (mesh.material = original));
-    }, [hovered]);
+    useGlow(object, hovered);
 
     useFrame(({clock}, delta) => {
         if (!dot.current) return;
-        const focused = useStudio.getState().focus !== null;
-        const goal = focused ? 0 : (hovered ? DOT_SIZE * 1.3 : DOT_SIZE) + Math.sin(clock.elapsedTime * 2.5) * 0.012;
+        const {focus, entered} = useStudio.getState();
+        const goal = focus !== null || !entered ? 0 : (hovered ? DOT_SIZE * 1.3 : DOT_SIZE) + Math.sin(clock.elapsedTime * 2.5) * 0.012;
         const size = MathUtils.damp(dot.current.scale.x, goal, 10, delta);
         dot.current.scale.setScalar(size);
         dot.current.visible = size > 0.01;
@@ -132,11 +100,12 @@ export const Interactive = ({station, marker, children}: InteractiveProps) => {
 export const CanvasCursor = () => {
     const canvas = useThree((s) => s.gl.domElement);
     const hovered = useStudio((s) => s.hovered);
+    const overEgg = useStudio((s) => s.overEgg);
     const focus = useStudio((s) => s.focus);
 
     useEffect(() => {
-        canvas.style.cursor = focus ? "default" : hovered ? "pointer" : "grab";
-    }, [canvas, hovered, focus]);
+        canvas.style.cursor = overEgg || (hovered && !focus) ? "pointer" : focus ? "default" : "grab";
+    }, [canvas, hovered, overEgg, focus]);
 
     return null;
 };

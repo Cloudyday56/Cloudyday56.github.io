@@ -6,6 +6,6 @@ export const profile = {
     education: {
         school: "McGill University",
         degree: "Bachelor of Software Engineering",
-        crest: "/images/mcgill-crest.webp",
+        crest: "/mcgill-crest.webp",
     },
 };

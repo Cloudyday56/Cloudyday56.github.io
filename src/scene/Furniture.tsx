@@ -7,6 +7,7 @@ import {Bin, Cabinet} from "./objects/Cabinet";
 import {Chair, Desk} from "./objects/Desk";
 import {Guitar} from "./objects/Guitar";
 import {Basket, Beanbag, BookPile, FloorLamp, Pouf, SideTable} from "./objects/Lounge";
+import {PcTable} from "./objects/Pc";
 import {Plant} from "./objects/Plants";
 import {blockPointer} from "./pointer";
 
@@ -23,6 +24,7 @@ const Furniture = () => (
         <Place at="bin"><Bin/></Place>
         <Place at="desk"><Desk/></Place>
         <Place at="chair"><Chair/></Place>
+        <Place at="pcTable"><PcTable/></Place>
         <Place at="bookshelf"><Bookshelf/></Place>
         <Place at="guitar">
             <Interactive station="guitar" marker={[0, 1.48, -0.1]}>

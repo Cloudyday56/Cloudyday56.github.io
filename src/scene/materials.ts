@@ -45,6 +45,7 @@ export const mat = {
     coffee: matte("#4a2c1a", {roughness: 0.2}),
     cork: matte("#d6aa76"),
     paper: matte("#fffaf0"),
+    crumpled: matte("#fffaf0", {flatShading: true}),
     bookRed: matte("#a84a3a"),
     bookBlue: matte("#3f6187"),
     /** White, so each copy in an instanced mesh can carry its own colour. */

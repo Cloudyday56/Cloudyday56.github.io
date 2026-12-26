@@ -1,4 +1,5 @@
-import {useLayoutEffect, useRef, type ReactNode} from "react";
+import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from "react";
+import {useThree} from "@react-three/fiber";
 import {InstancedMesh, Matrix4, Mesh, type BufferGeometry, type Group, type Material, type Object3D} from "three";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {ignorePointer} from "./pointer";
@@ -21,11 +22,37 @@ function prepare(mesh: Mesh, toGroup: Matrix4) {
 }
 
 /**
+ * Goes up after each live update while developing. Merged shapes are copies, so
+ * without a rebuild an edited object would keep its old look until a page reload.
+ */
+function useHotVersion() {
+    const [version, setVersion] = useState(0);
+    useEffect(() => {
+        const hot = import.meta.hot;
+        if (!hot) return;
+        let timer: ReturnType<typeof setTimeout>;
+        // React applies the new code a moment after this event.
+        const update = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => setVersion((v) => v + 1), 150);
+        };
+        hot.on("vite:afterUpdate", update);
+        return () => {
+            clearTimeout(timer);
+            hot.off("vite:afterUpdate", update);
+        };
+    }, []);
+    return version;
+}
+
+/**
  * Joins all still parts that share a material into one mesh. The room has a few
  * hundred small pieces, and drawing them one by one is slow on phones.
  */
 export const MergeStatic = ({children}: { children: ReactNode }) => {
     const group = useRef<Group>(null);
+    const gl = useThree((s) => s.gl);
+    const version = useHotVersion();
 
     useLayoutEffect(() => {
         const root = group.current;
@@ -65,8 +92,9 @@ export const MergeStatic = ({children}: { children: ReactNode }) => {
                 });
             });
         }
+        gl.shadowMap.needsUpdate = true;
         return () => undo.forEach((restore) => restore());
-    }, []);
+    }, [gl, version]);
 
-    return <group ref={group}>{children}</group>;
+    return <group key={version} ref={group}>{children}</group>;
 };

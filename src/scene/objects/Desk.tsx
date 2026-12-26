@@ -3,34 +3,10 @@ import {Matrix4, type InstancedMesh} from "three";
 import {Box} from "../Box";
 import {Interactive} from "../Interactive";
 import {mat} from "../materials";
+import {GrassBlock} from "./GrassBlock";
+import {Mug} from "./Mug";
 
 const TOP = 0.75;
-
-const Mug = () => (
-    <group position={[0.6, TOP, 0.14]}>
-        <mesh position-y={0.05} material={mat.mug} castShadow receiveShadow>
-            <cylinderGeometry args={[0.042, 0.038, 0.1, 24]}/>
-        </mesh>
-        <mesh position-y={0.1005} rotation-x={-Math.PI / 2} material={mat.coffee}>
-            <circleGeometry args={[0.035, 24]}/>
-        </mesh>
-        <mesh position={[0.047, 0.052, 0]} material={mat.mug} castShadow>
-            <torusGeometry args={[0.026, 0.008, 8, 20]}/>
-        </mesh>
-    </group>
-);
-
-const GrassBlock = () => (
-    <mesh
-        position={[0.72, TOP + 0.1, -0.16]}
-        rotation-y={-0.35}
-        material={[mat.grassSide, mat.grassSide, mat.grassTop, mat.grassBottom, mat.grassSide, mat.grassSide]}
-        castShadow
-        receiveShadow
-    >
-        <boxGeometry args={[0.2, 0.2, 0.2]}/>
-    </mesh>
-);
 
 const KEYS = Array.from({length: 4}, (_, row) =>
     Array.from({length: 13}, (_, i) => new Matrix4().makeTranslation(-0.186 + i * 0.031, 0.021, -0.046 + row * 0.03)),
@@ -118,8 +94,8 @@ export const Desk = () => (
         <Box size={[0.1, 0.02, 0.02]} at={[0.55, 0.45, 0.32]} material={mat.brass} radius={0.006}/>
         <Interactive station="about" marker={[0, TOP + 0.68, -0.1]}><Computer/></Interactive>
         <DeskLamp/>
-        <Mug/>
-        <GrassBlock/>
+        <Mug position={[0.6, TOP, 0.14]}/>
+        <GrassBlock position={[0.72, TOP + 0.1, -0.16]}/>
         <PenPot/>
         <Notebook/>
     </>

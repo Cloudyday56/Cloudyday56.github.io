@@ -14,7 +14,7 @@ export const projects: Project[] = [
         name: "StockMounts",
         description:
             "Full-stack web app for stock prediction and trading note management, with ML-powered forecasts and secure authenticated accounts.",
-        image: "/images/stockmounts.webp",
+        image: "/stockmounts.webp",
         facts: [
             {label: "Frontend", value: "React + TypeScript"},
             {label: "Backend", value: "Python / Flask"},
@@ -33,7 +33,7 @@ export const projects: Project[] = [
         name: "GM-platform",
         description:
             "A pixel art 2D platformer made with GameMaker Studio 2 and Aseprite. Collect keys, navigate levels, and master special movement mechanics.",
-        image: "/images/gm-platform.webp",
+        image: "/gm-platform.webp",
         facts: [
             {label: "Engine", value: "GameMaker"},
             {label: "Art", value: "Aseprite"},

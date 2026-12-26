@@ -4,6 +4,7 @@ import {ContactShadows, PerformanceMonitor} from "@react-three/drei";
 import {NeutralToneMapping} from "three";
 import OrbitRig from "../camera/OrbitRig";
 import {useStudio} from "../store/studio";
+import Atmosphere from "./Atmosphere";
 import {CanvasCursor} from "./Interactive";
 import FpsCounter from "./FpsCounter";
 import Furniture from "./Furniture";
@@ -74,6 +75,7 @@ const Studio = () => {
             <Lighting/>
             <Room/>
             <Furniture/>
+            <Atmosphere/>
             <Stars/>
             {/* Rendered once: soft dark edges where furniture meets the floor. */}
             <ContactShadows frames={1} position={[0, 0.003, 0]} scale={ROOM.size} far={0.5} blur={1.6} opacity={0.5}

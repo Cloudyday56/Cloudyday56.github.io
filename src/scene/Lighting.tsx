@@ -22,9 +22,9 @@ const DAY = {
     keyPosition: new Vector3(5.5, 9, 5),
 };
 const NIGHT = {
-    key: new Color("#ffeeda"),
-    sky: new Color("#fff0dc"),
-    ground: new Color("#a88a78"),
+    key: new Color("#93a6dd"),
+    sky: new Color("#8f8fb8"),
+    ground: new Color("#6b5548"),
     keyPosition: new Vector3(4, 9, 6),
 };
 
@@ -76,15 +76,15 @@ const Lighting = () => {
         dayNight.mix = t;
 
         key.current.color.lerpColors(DAY.key, NIGHT.key, t);
-        key.current.intensity = MathUtils.lerp(2.25, 0.95, t);
+        key.current.intensity = MathUtils.lerp(2.25, 0.55, t);
         key.current.position.lerpVectors(DAY.keyPosition, NIGHT.keyPosition, t);
         fill.current.color.lerpColors(DAY.sky, NIGHT.sky, t);
         fill.current.groundColor.lerpColors(DAY.ground, NIGHT.ground, t);
-        fill.current.intensity = MathUtils.lerp(1.25, 0.85, t);
-        scene.environmentIntensity = MathUtils.lerp(0.4, 0.22, t);
-        ceiling.current.intensity = 9 * t;
-        floorLamp.current.intensity = 6 * t;
-        deskLamp.current.intensity = 2.2 * t;
+        fill.current.intensity = MathUtils.lerp(1.25, 0.5, t);
+        scene.environmentIntensity = MathUtils.lerp(0.4, 0.1, t);
+        ceiling.current.intensity = 3.6 * t;
+        floorLamp.current.intensity = 5.5 * t;
+        deskLamp.current.intensity = 1.8 * t;
         mat.lampShade.emissiveIntensity = 0.9 * t;
         mat.bulb.emissiveIntensity = 0.15 + 2.2 * t;
         gl.shadowMap.needsUpdate = true;
@@ -108,9 +108,9 @@ const Lighting = () => {
                 shadow-radius={5}
             />
             {/* Lights the whole room at night, as if from the string lights. */}
-            <pointLight ref={ceiling} position={[-0.2, 2.7, 0.2]} color="#ffe0b8" distance={12} decay={1.4}/>
-            <pointLight ref={floorLamp} position={[lampX + 0.1, 1.5, lampZ + 0.1]} color="#ffb566" distance={6} decay={1.8}/>
-            <pointLight ref={deskLamp} position={[deskX - 0.58, 1.12, deskZ + 0.12]} color="#ffc27a" distance={3} decay={1.8}/>
+            <pointLight ref={ceiling} position={[-0.2, 2.7, 0.2]} color="#ffcf98" distance={12} decay={1.4}/>
+            <pointLight ref={floorLamp} position={[lampX - 0.1, 1.5, lampZ + 0.1]} color="#ffb566" distance={6} decay={1.8}/>
+            <pointLight ref={deskLamp} position={[deskX + 0.12, 1.12, deskZ + 0.58]} color="#ffc27a" distance={3} decay={1.8}/>
         </>
     );
 };

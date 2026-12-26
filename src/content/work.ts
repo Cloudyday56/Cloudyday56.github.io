@@ -16,7 +16,7 @@ export const work: Employer[] = [
     {
         company: "TS Imagine",
         location: "Montreal, QC",
-        logo: "/images/ts-imagine.webp",
+        logo: "/ts-imagine.webp",
         jobs: [
             {
                 title: "DevOps Intern",

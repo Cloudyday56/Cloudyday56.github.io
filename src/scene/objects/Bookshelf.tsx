@@ -1,12 +1,12 @@
 import {useLayoutEffect, useMemo, useRef} from "react";
-import {useTexture} from "@react-three/drei";
 import {Color, Matrix4, Quaternion, Vector3, type InstancedMesh, type MeshStandardMaterial} from "three";
 import {projects, type Project} from "../../content/projects";
 import {Box} from "../Box";
-import {Interactive} from "../Interactive";
 import {mat} from "../materials";
-import {coverTexture, seeded} from "../textures";
+import {seeded} from "../textures";
+import {ProjectBook} from "./Book";
 import {Plant} from "./Plants";
+import {Speaker} from "./Speaker";
 
 const W = 1.5;
 const H = 1.9;
@@ -17,28 +17,6 @@ const SPINES = ["#c4694a", "#46688f", "#7f9c86", "#e3b063", "#8a5a6b", "#f0e2c8"
 const FEATURED: Record<Project["id"], { x: number; material: MeshStandardMaterial }> = {
     stockmounts: {x: -0.32, material: mat.bookBlue},
     "gm-platform": {x: 0.3, material: mat.bookRed},
-};
-
-/** A project's book, standing with its cover facing the room. */
-const ProjectBook = ({project}: { project: Project }) => {
-    const {x, material} = FEATURED[project.id];
-    const {image} = useTexture(project.image);
-    const cover = useMemo(
-        () => coverTexture(project, image as HTMLImageElement, `#${material.color.getHexString()}`),
-        [project, image, material],
-    );
-    return (
-        <Interactive station={project.id} marker={[x, 1.34, 0.2]}>
-            <group position={[x, 1, 0.04]} rotation-x={-0.16}>
-                <Box size={[0.24, 0.31, 0.045]} at={[0, 0.155, 0]} material={material} radius={0.006}/>
-                <Box size={[0.235, 0.296, 0.034]} at={[0.006, 0.155, 0]} material={mat.paper} radius={0}/>
-                <mesh position={[0, 0.155, 0.0232]}>
-                    <planeGeometry args={[0.235, 0.304]}/>
-                    <meshStandardMaterial map={cover} roughness={0.55}/>
-                </mesh>
-            </group>
-        </Interactive>
-    );
 };
 
 /** Plain books that fill the other shelves, drawn as one object. */
@@ -95,25 +73,6 @@ const StorageBox = ({x}: { x: number }) => (
     </group>
 );
 
-const Speaker = () => (
-    <group position={[0.48, H, 0.02]}>
-        <Box size={[0.22, 0.34, 0.22]} at={[0, 0.17, 0]} material={mat.darkWood}/>
-        {[[0.115, 0.072], [0.255, 0.038]].map(([y, r]) => (
-            <group key={y} position={[0, y, 0.111]}>
-                <mesh rotation-x={Math.PI / 2} material={mat.charcoal}>
-                    <cylinderGeometry args={[r, r, 0.012, 32]}/>
-                </mesh>
-                <mesh position-z={0.008} material={mat.brass}>
-                    <torusGeometry args={[r, 0.004, 8, 36]}/>
-                </mesh>
-                <mesh position-z={0.006} scale={[1, 1, 0.5]} material={mat.metal}>
-                    <sphereGeometry args={[r * 0.4, 16, 10]}/>
-                </mesh>
-            </group>
-        ))}
-    </group>
-);
-
 export const Bookshelf = () => (
     <>
         {[-1, 1].map((side) => (
@@ -125,7 +84,7 @@ export const Bookshelf = () => (
             <Box key={y} size={[W - 0.08, 0.035, D - 0.04]} at={[0, y, 0.01]} material={mat.wood} radius={0.008}/>
         ))}
 
-        {projects.map((project) => <ProjectBook key={project.id} project={project}/>)}
+        {projects.map((project) => <ProjectBook key={project.id} project={project} {...FEATURED[project.id]}/>)}
         <FillerBooks/>
         <StorageBox x={-0.46}/>
         <StorageBox x={0}/>
@@ -133,6 +92,6 @@ export const Bookshelf = () => (
         <group position={[0.11, SHELVES[1] + 0.018, 0.02]} scale={0.33}><Plant kind="grass"/></group>
         <group position={[-0.14, SHELVES[3] + 0.018, 0.02]} scale={0.34}><Plant kind="broad" pot="pale"/></group>
         <group position={[-0.42, H, 0]} scale={0.5}><Plant kind="trailing"/></group>
-        <Speaker/>
+        <Speaker position={[0.48, H, 0.02]}/>
     </>
 );
