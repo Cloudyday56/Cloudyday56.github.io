@@ -1,15 +1,15 @@
 import {useRef} from "react";
 import {useFrame} from "@react-three/fiber";
-import type {Mesh} from "three";
+import type {Group} from "three";
 import {Egg} from "../Egg";
-import {mat} from "../materials";
+import {Model} from "../Model";
 
 const GRAVITY = 5;
 const BOUNCE = 0.8;
 
 /** Bounces on the spot when clicked, losing height each time. */
 export const Ball = ({position}: { position: [number, number, number] }) => {
-    const ball = useRef<Mesh>(null);
+    const ball = useRef<Group>(null);
     const speed = useRef(0);
     const moving = useRef(false);
 
@@ -33,9 +33,7 @@ export const Ball = ({position}: { position: [number, number, number] }) => {
                 }}
                 hit={{at: [0, 0.02, 0], radius: 0.1}}
             >
-                <mesh ref={ball} material={mat.cream} castShadow receiveShadow>
-                    <sphereGeometry args={[0.036, 24, 18]}/>
-                </mesh>
+                <group ref={ball}><Model name="extras" part="ball"/></group>
             </Egg>
         </group>
     );

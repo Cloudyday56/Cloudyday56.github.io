@@ -1,8 +1,7 @@
-import {interests} from "../content/interests";
 import {profile} from "../content/profile";
 import {projects} from "../content/projects";
 import {canShow3D, useStudio} from "../store/studio";
-import {About, Links, ProjectDetails} from "../ui/Content";
+import {Bio, Education, Links, ProjectDetails, Work} from "../ui/Content";
 
 /** Everything in the studio as a normal page, for devices without 3D and for screen readers. */
 const TextVersion = () => {
@@ -23,8 +22,19 @@ const TextVersion = () => {
                 </header>
 
                 <section>
-                    <h2 className="mb-3 text-2xl font-bold">About & work</h2>
-                    <About/>
+                    <h2 className="mb-3 text-2xl font-bold">About me</h2>
+                    <Bio/>
+                    <div className="mt-6"><Links/></div>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-2xl font-bold">Experience</h2>
+                    <Work/>
+                </section>
+
+                <section>
+                    <h2 className="mb-3 text-2xl font-bold">Education</h2>
+                    <Education/>
                 </section>
 
                 {projects.map((project) => (
@@ -34,19 +44,6 @@ const TextVersion = () => {
                     </section>
                 ))}
 
-                <section>
-                    <h2 className="mb-3 text-2xl font-bold">Interests</h2>
-                    <ul className="space-y-2">
-                        {interests.map(({id, name, text}) => (
-                            <li key={id}><span className="font-bold">{name}</span>{text && `: ${text}`}</li>
-                        ))}
-                    </ul>
-                </section>
-
-                <section>
-                    <h2 className="mb-3 text-2xl font-bold">Links</h2>
-                    <Links/>
-                </section>
             </div>
         </main>
     );

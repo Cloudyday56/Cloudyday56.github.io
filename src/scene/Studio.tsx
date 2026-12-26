@@ -10,6 +10,7 @@ import FpsCounter from "./FpsCounter";
 import Furniture from "./Furniture";
 import {ROOM} from "./layout";
 import Lighting from "./Lighting";
+import PaperPlane from "./PaperPlane";
 import Room from "./Room";
 import Stars from "./Stars";
 
@@ -17,7 +18,7 @@ import Stars from "./Stars";
 const SHOW_FPS = import.meta.env.DEV || new URLSearchParams(window.location.search).has("fps");
 
 const isTouch = window.matchMedia("(pointer: coarse)").matches;
-const MAX_DPR = Math.min(window.devicePixelRatio, isTouch ? 2.5 : 2);
+const MAX_DPR = Math.min(window.devicePixelRatio, isTouch ? 2.25 : 2);
 const MIN_DPR = Math.min(isTouch ? 1.5 : 1, MAX_DPR);
 
 /** Prepares all shaders in the background, so the page never freezes while the room appears. */
@@ -64,7 +65,7 @@ const Studio = () => {
             {/* Lowers the resolution on devices that can't keep up. */}
             {settled && <PerformanceMonitor
                 // Without a reachable upper bound, a 60 Hz screen would never get its sharpness back.
-                bounds={() => [38, 54]}
+                bounds={() => (isTouch ? [50, 57] : [38, 54])}
                 flipflops={4}
                 onChange={({factor}) => setDpr(MIN_DPR + (MAX_DPR - MIN_DPR) * factor)}
                 onFallback={() => setDpr((MIN_DPR + MAX_DPR) / 2)}
@@ -77,6 +78,7 @@ const Studio = () => {
             <Furniture/>
             <Atmosphere/>
             <Stars/>
+            <PaperPlane/>
             {/* Rendered once: soft dark edges where furniture meets the floor. */}
             <ContactShadows frames={1} position={[0, 0.003, 0]} scale={ROOM.size} far={0.5} blur={1.6} opacity={0.5}
                             resolution={512} color="#4a2a14"/>

@@ -1,6 +1,7 @@
 import {Vector3} from "three";
 import type {StationId} from "../content/menu";
-import {LAYOUT, LEFT_WALL, ROOM, type Placement} from "./layout";
+import type {BookId} from "../content/projects";
+import {BACK_WALL, LAYOUT, LEFT_WALL, ROOM, type Placement} from "./layout";
 
 export interface Station {
     /** Point the camera looks at. */
@@ -24,14 +25,20 @@ const facing = ({rotation}: Placement, x: number, y: number, z: number) => direc
 /** Where an open book floats, in the bookshelf's space. See objects/Book.tsx. */
 export const BOOK_REACH = 0.62;
 
-const book = (x: number): Station => ({
-    target: inRoom(LAYOUT.bookshelf, x, 1.15, BOOK_REACH),
+/** Where each project's book stands along the shelf. */
+export const BOOK_X: Record<BookId, number> = {easyinvoice: -0.42, stockmounts: 0, "gm-platform": 0.42};
+
+const book = (id: BookId): Station => ({
+    target: inRoom(LAYOUT.bookshelf, BOOK_X[id], 1.15, BOOK_REACH),
     direction: facing(LAYOUT.bookshelf, 0.05, 0.3, 1),
     radius: 0.29,
 });
 
+/** Where the Coinxel island sits along the cabinet. */
+export const ISLAND_X = 0.17;
+
 export const STATIONS: Record<StationId, Station> = {
-    about: {
+    work: {
         target: inRoom(LAYOUT.desk, 0, 1.04, -0.1),
         direction: facing(LAYOUT.desk, 0.12, 0.36, 1),
         radius: 0.42,
@@ -41,16 +48,22 @@ export const STATIONS: Record<StationId, Station> = {
         direction: direction(1, 0.06, 0.12),
         radius: 0.5,
     },
-    stockmounts: book(-0.32),
-    "gm-platform": book(0.3),
-    guitar: {
-        target: inRoom(LAYOUT.guitar, 0, 0.72, 0),
-        direction: facing(LAYOUT.guitar, 0.1, 0.2, 1),
-        radius: 0.78,
+    coinxel: {
+        target: inRoom(LAYOUT.cabinet, ISLAND_X, 0.78, 0),
+        direction: facing(LAYOUT.cabinet, 0.55, 0.6, 1),
+        radius: 0.36,
+    },
+    easyinvoice: book("easyinvoice"),
+    stockmounts: book("stockmounts"),
+    "gm-platform": book("gm-platform"),
+    about: {
+        target: inRoom(LAYOUT.easel, 0, 1.1, -0.1),
+        direction: facing(LAYOUT.easel, 0.12, 0.2, 1),
+        radius: 0.72,
     },
     links: {
-        target: new Vector3(-ROOM.size / 2 + 0.05, LEFT_WALL.corkboard[1], LEFT_WALL.corkboard[0]),
-        direction: direction(1, 0.05, 0.1),
+        target: new Vector3(BACK_WALL.corkboard[0], BACK_WALL.corkboard[1], -ROOM.size / 2 + 0.05),
+        direction: direction(0.1, 0.05, 1),
         radius: 0.6,
     },
 };

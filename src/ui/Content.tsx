@@ -1,3 +1,4 @@
+import {courses, education, type Course} from "../content/education";
 import {interests} from "../content/interests";
 import {links} from "../content/links";
 import {profile} from "../content/profile";
@@ -30,16 +31,46 @@ export const Bio = () => (
         <p className="font-bold">{profile.title}</p>
         <p className="mt-2">{profile.bio}</p>
         <Tags items={profile.skills}/>
+        <p className="mt-4"><span className="font-bold">Interests:</span> {interests.join(", ")}</p>
+    </>
+);
+
+export const School = () => (
+    <div className="flex items-center gap-4">
+        <img src={education.crest} alt="" width={72} height={54} className="w-[72px] shrink-0"/>
+        <div>
+            <p className="font-bold">{education.school}</p>
+            <p>{education.degree}</p>
+            <p className="text-sm">{education.period}</p>
+        </div>
+    </div>
+);
+
+export const CourseDetails = ({course}: { course: Course }) => (
+    <>
+        <p className="text-sm">{course.detail}</p>
+        <p className="mt-2">{course.description}</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+            {course.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+        </ul>
+        <Tags items={course.skills}/>
+        {course.links.length > 0 && (
+            <div className="mt-4 flex flex-wrap gap-3">
+                {course.links.map(({label, url}) => <LinkButton key={url} href={url}>{label}</LinkButton>)}
+            </div>
+        )}
     </>
 );
 
 export const Education = () => (
-    <div className="flex items-center gap-4">
-        <img src={profile.education.crest} alt="" width={72} height={54} className="w-[72px] shrink-0"/>
-        <div>
-            <p className="font-bold">{profile.education.school}</p>
-            <p>{profile.education.degree}</p>
-        </div>
+    <div className="space-y-8">
+        <School/>
+        {courses.map((course) => (
+            <section key={course.name}>
+                <h3 className="text-lg font-bold">{course.name}</h3>
+                <CourseDetails course={course}/>
+            </section>
+        ))}
     </div>
 );
 
@@ -67,29 +98,17 @@ export const JobDetails = ({employer, job}: { employer: Employer; job: Job }) =>
     </>
 );
 
-export const About = () => (
-    <div className="space-y-8">
-        <section><Bio/></section>
-        <section>
-            <h3 className="mb-3 text-lg font-bold">Education</h3>
-            <Education/>
-        </section>
-        <section>
-            <h3 className="mb-3 text-lg font-bold">Work</h3>
-            {work.map((employer) => (
-                <div key={employer.company}>
-                    <EmployerHeader employer={employer}/>
-                    {employer.jobs.map((job) => (
-                        <div key={job.title} className="mt-5">
-                            <h4 className="font-bold">{job.title}</h4>
-                            <JobBody job={job}/>
-                        </div>
-                    ))}
-                </div>
-            ))}
-        </section>
+export const Work = () => work.map((employer) => (
+    <div key={employer.company}>
+        <EmployerHeader employer={employer}/>
+        {employer.jobs.map((job) => (
+            <section key={job.title} className="mt-5">
+                <h3 className="font-bold">{job.title}</h3>
+                <JobBody job={job}/>
+            </section>
+        ))}
     </div>
-);
+));
 
 export const ProjectDetails = ({project}: { project: Project }) => (
     <div className="space-y-5">
@@ -114,8 +133,3 @@ export const Links = () => (
         {links.map(({label, url}) => <LinkButton key={url} href={url}>{label}</LinkButton>)}
     </div>
 );
-
-export const InterestDetails = ({id}: { id: string }) => {
-    const text = interests.find((interest) => interest.id === id)?.text;
-    return text ? <p>{text}</p> : null;
-};

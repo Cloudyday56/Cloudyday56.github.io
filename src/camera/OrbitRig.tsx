@@ -112,7 +112,7 @@ const OrbitRig = () => {
         saved.current ??= {position: c.getPosition(new Vector3(), true), target: c.getTarget(new Vector3(), true)};
 
         const {target, direction, radius} = STATIONS[focus];
-        const panel = panelSpace(width, height, focus);
+        const panel = panelSpace(width, height);
         const freeShare = Math.min(height - panel.bottom, width - panel.right) / height;
         const halfHeight = Math.tan(MathUtils.degToRad(camera.fov / 2));
         const distance = radius / (halfHeight * freeShare);

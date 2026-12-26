@@ -3,9 +3,8 @@ import {useFrame} from "@react-three/fiber";
 import {SpriteMaterial, type Group, type Sprite} from "three";
 import {startMusic, stopMusic} from "../../audio/music";
 import {useStudio} from "../../store/studio";
-import {Box} from "../Box";
 import {Egg} from "../Egg";
-import {mat} from "../materials";
+import {Model} from "../Model";
 import {ignorePointer} from "../pointer";
 import {paint} from "../textures";
 
@@ -76,24 +75,8 @@ export const Speaker = ({position}: { position: [number, number, number] }) => {
     return (
         <group position={position}>
             <Egg onActivate={useStudio.getState().toggleMusic}>
-                <Box size={[0.22, 0.34, 0.22]} at={[0, 0.17, 0]} material={mat.darkWood}/>
-                {[[0.115, 0.072], [0.255, 0.038]].map(([y, r]) => (
-                    <group key={y} position={[0, y, 0.111]}>
-                        <mesh rotation-x={Math.PI / 2} material={mat.charcoal}>
-                            <cylinderGeometry args={[r, r, 0.012, 32]}/>
-                        </mesh>
-                        <mesh position-z={0.008} material={mat.brass}>
-                            <torusGeometry args={[r, 0.004, 8, 36]}/>
-                        </mesh>
-                    </group>
-                ))}
-                <group ref={cones}>
-                    {[[0.115, 0.03], [0.255, 0.016]].map(([y, r]) => (
-                        <mesh key={y} position={[0, y, 0.117]} scale={[1, 1, 0.5]} material={mat.metal}>
-                            <sphereGeometry args={[r, 16, 10]}/>
-                        </mesh>
-                    ))}
-                </group>
+                <Model name="extras" part="speaker"/>
+                <group ref={cones}><Model name="extras" part="cones"/></group>
             </Egg>
             {materials.map((material, i) => (
                 <sprite key={i} ref={(sprite) => void (notes.current[i] = sprite)} material={material} visible={false}

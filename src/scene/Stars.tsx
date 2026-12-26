@@ -9,7 +9,8 @@ import {
     type Group,
 } from "three";
 import {dayNight} from "./dayNight";
-import {glowTexture, seeded} from "./textures";
+import {seeded} from "./seeded";
+import {glowTexture} from "./textures";
 
 /** Stars all around the room. Each layer twinkles at its own pace. */
 const LAYERS = [
