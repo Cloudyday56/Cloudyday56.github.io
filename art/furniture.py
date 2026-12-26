@@ -140,6 +140,33 @@ def cloth(name, dark, light, rib=0.0, scale=700, strength=0.5):
     return m
 
 
+def boucle(name, dark, light, loops=46):
+    """Thick curly wool: round loops of uneven size, packed close together."""
+    m, nt, b = base(name, 1.0)
+    coords = grain_coords(nt, (1, 1, 1))
+    wobble = nt.nodes.new("ShaderNodeTexNoise")
+    wobble.inputs["Scale"].default_value = 34
+    nt.links.new(coords, wobble.inputs["Vector"])
+    shift = nt.nodes.new("ShaderNodeVectorMath")
+    shift.operation = "MULTIPLY_ADD"
+    shift.inputs[1].default_value = (0.022, 0.022, 0.022)
+    nt.links.new(wobble.outputs["Color"], shift.inputs[0])
+    nt.links.new(coords, shift.inputs[2])
+    cells = nt.nodes.new("ShaderNodeTexVoronoi")
+    cells.feature = "SMOOTH_F1"
+    cells.inputs["Smoothness"].default_value = 0.35
+    cells.inputs["Scale"].default_value = loops
+    nt.links.new(shift.outputs[0], cells.inputs["Vector"])
+    dome = math_node(nt, "SUBTRACT", 1, math_node(nt, "MULTIPLY", math_node(nt, "POWER", cells.outputs["Distance"], 2), 1.7))
+    fuzz = noise(nt, coords, 260, 2, 0.6)
+    height = math_node(nt, "ADD", math_node(nt, "MULTIPLY", dome, 0.9), math_node(nt, "MULTIPLY", fuzz, 0.12))
+    soft = noise(nt, coords, 4, 4, 0.6)
+    tone = math_node(nt, "ADD", math_node(nt, "MULTIPLY", height, 0.75), math_node(nt, "MULTIPLY", soft, 0.3))
+    nt.links.new(ramp(nt, tone, [(0.3, dark), (0.82, light)]), b.inputs["Base Color"])
+    bump(nt, b, height, 0.8, 0.012)
+    return m
+
+
 # ---------- shapes ----------
 
 def part(verts, faces, mat, grain=None, axis=0, smooth=True, keep=False):
@@ -497,9 +524,9 @@ def collider(o, thickness=0.01):
 
 def beanbag():
     """A sewn bag of six panels, filled, dropped on the floor and sat in."""
-    fabric = cloth("fabric", "#55775f", "#86aa90", rib=0.016, strength=0.55)
-    piping = cloth("piping", "#45644f", "#5f8069", strength=0.3)
-    throw = cloth("throw", "#cf8d3c", "#eebb68", scale=420, strength=0.7)
+    fabric = boucle("fabric", "#d3ba93", "#f5e8d1")
+    piping = plain("piping", "#bd8e60", 0.7, vary="#cfa478", scale=120, bumpy=0.2)
+    throw = cloth("throw", "#a94f34", "#d07a55", scale=420, strength=0.7)
 
     around, up, panels = 96, 52, 6
     t = np.linspace(0, 1, up)
@@ -553,10 +580,15 @@ def beanbag():
     center = co.mean(0)
 
     cords = []
+    skin = BVHTree.FromPolygons([v.co for v in bag.data.vertices], [tuple(p.vertices) for p in bag.data.polygons])
     for j in seam:
         line = co[[i * around + j for i in range(2, up)]]
+        for _ in range(5):
+            line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+            # Straighter, but still lying on the cloth
+            line = np.array([skin.find_nearest(p)[0] for p in line])
         out = line - center
-        line = line + out / np.linalg.norm(out, axis=1)[:, None] * 0.002
+        line = line + out / np.linalg.norm(out, axis=1)[:, None] * 0.0035
         cords.append(tube(line, 0.0065, piping, 6))
     top = co[(up - 1) * around:(up - 1) * around + around].mean(0)
     k = np.linspace(-0.4, math.pi + 0.4, 18)
@@ -908,6 +940,8 @@ def chair():
     board((0.22, 0.035, 0.24), (0, 0.386, 0.0), steel, 2, 0.01)
     tube([(0.1, 0.376, 0.05), (0.2, 0.37, 0.07), (0.245, 0.364, 0.075)], 0.0055, chrome, 10)
     tube([(0.225, 0.366, 0.073), (0.27, 0.36, 0.079)], 0.009, rubber, 12)
+    # Everything so far turns; the rest stays on the floor
+    piece("seat")
     lathe([(0.0001, 0.2), (0.0165, 0.2), (0.0165, 0.375), (0.0001, 0.375)], (0, 0, 0), chrome, 24)
     lathe([(0.0001, 0.085), (0.03, 0.085), (0.03, 0.2), (0.027, 0.205), (0.027, 0.27), (0.024, 0.274), (0.0001, 0.274)], (0, 0, 0), steel, 28)
 
@@ -946,7 +980,8 @@ def chair():
         bpy.ops.object.select_all(action="DESELECT")
         cover.select_set(True)
         bpy.ops.object.modifier_apply(modifier="s")
-    finish("chair", 2048)
+    piece("legs")
+    finish_set("chair", 2048)
 
 
 # ---------- plants ----------
@@ -1276,9 +1311,10 @@ def share(o, scales):
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def finish_set(name, size, plain_pieces=(), detail=None):
+def finish_set(name, size, plain_pieces=(), detail=None, shading=()):
     """Bakes several pieces onto one shared picture. plain_pieces get their material from the site instead.
-    detail gives some pieces a larger or smaller share of the picture."""
+    detail gives some pieces a larger or smaller share of the picture. The plain pieces in shading darken the
+    first baked piece where they touch it."""
     baked = [p for p in pieces if p not in plain_pieces]
     for i, p in enumerate(baked):
         o = pieces[p]
@@ -1286,6 +1322,9 @@ def finish_set(name, size, plain_pieces=(), detail=None):
         o.data.transform(Matrix.Translation((i * 4, 0, 0)))
         tag = o.data.attributes.new("piece", "INT", "FACE")
         tag.data.foreach_set("value", [i] * len(o.data.polygons))
+    for p in plain_pieces:
+        to_blender(pieces[p])
+        pieces[p].hide_render = p not in shading
     # A piece may have the same name as its set, and names must be unique
     whole = join([pieces[p] for p in baked], name + "-set")
     to_blender(whole)
@@ -1312,7 +1351,6 @@ def finish_set(name, size, plain_pieces=(), detail=None):
     bpy.data.objects.remove(whole)
     for p in plain_pieces:
         o = pieces[p]
-        to_blender(o)
         o.data.attributes.remove(o.data.attributes["grain"])
         out.append(o)
     if PREVIEW:

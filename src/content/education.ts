@@ -11,7 +11,7 @@ export const education = {
     school: "McGill University",
     degree: "Bachelor of Engineering, Software Engineering (Co-op)",
     period: "Sep 2024 – Apr 2028 (expected)",
-    crest: "/mcgill-crest.webp",
+    crest: "/mcgill-crest.svg",
 };
 
 export const courses: Course[] = [

@@ -4,7 +4,7 @@ import {BufferAttribute, Mesh, type BufferGeometry, type Material, type MeshStan
 
 /** Models built in Blender by art/furniture.py and art/decor.py, stored in public/. */
 const MODELS = [
-    "beanbag", "guitar", "desk", "chair", "plants", "bookshelf", "lounge", "easel", "computer", "pc", "extras", "curtains", "rug",
+    "beanbag", "guitar", "desk", "chair", "plants", "bookshelf", "lounge", "easel", "computer", "pc", "extras", "curtains", "rug", "wall",
 ] as const;
 export type ModelName = (typeof MODELS)[number];
 

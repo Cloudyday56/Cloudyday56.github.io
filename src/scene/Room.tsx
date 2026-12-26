@@ -1,20 +1,16 @@
 import {useLayoutEffect, useMemo, useRef, type RefObject} from "react";
 import {useFrame} from "@react-three/fiber";
-import {useTexture} from "@react-three/drei";
 import {
     AdditiveBlending,
     BufferGeometry,
     Matrix4,
     PointsMaterial,
-    SRGBColorSpace,
     TubeGeometry,
     Vector3,
     type Group,
     type InstancedMesh,
 } from "three";
 import {useStudio} from "../store/studio";
-import {education} from "../content/education";
-import {links} from "../content/links";
 import {Box} from "./Box";
 import {Egg} from "./Egg";
 import {dayNight} from "./dayNight";
@@ -101,50 +97,17 @@ const WindowWall = () => {
     );
 };
 
-const Icon = ({src}: { src: string }) => {
-    const map = useTexture(src, (t) => {
-        t.colorSpace = SRGBColorSpace;
-    });
-    return (
-        <mesh position-z={0.007}>
-            <planeGeometry args={[0.2, 0.2]}/>
-            <meshBasicMaterial map={map} transparent/>
-        </mesh>
-    );
-};
-
 const Corkboard = ({at}: { at: Point }) => (
-    <group position={[at[0], at[1], 0]}>
-        <Box size={[1.02, 0.66, 0.04]} at={[0, 0, 0.02]} material={mat.wood} radius={0.012}/>
-        <Box size={[0.93, 0.57, 0.02]} at={[0, 0, 0.036]} material={mat.cork} radius={0} cast={false}/>
-        {links.map(({label, icon}, i) => (
-            <group key={label} position={[i * 0.43 - 0.215, i ? -0.03 : 0.02, 0.052]} rotation-z={i ? -0.05 : 0.06}>
-                <Box size={[0.36, 0.4, 0.008]} at={[0, 0, 0]} material={mat.paper} radius={0}/>
-                <Box size={[0.3, 0.3, 0.01]} at={[0, 0.02, 0.001]} material={mat.charcoal} radius={0} cast={false}/>
-                <group position-y={0.02}><Icon src={icon}/></group>
-                <mesh position={[0, 0.18, 0.018]} material={i ? mat.brass : mat.rubber} castShadow>
-                    <sphereGeometry args={[0.014, 14, 10]}/>
-                </mesh>
-            </group>
-        ))}
-    </group>
+    <group position={[at[0], at[1], 0]}><Model name="wall" part="corkboard"/></group>
 );
 
-const CrestFrame = ({at}: { at: Point }) => {
-    const map = useTexture(education.crest, (t) => {
-        t.colorSpace = SRGBColorSpace;
-    });
-    return (
-        <group position={[at[0], at[1], 0]}>
-            <Box size={[0.72, 0.6, 0.045]} at={[0, 0, 0.022]} material={mat.darkWood} radius={0.012}/>
-            <Box size={[0.62, 0.5, 0.01]} at={[0, 0, 0.043]} material={mat.paper} radius={0} cast={false}/>
-            <mesh position-z={0.05}>
-                <planeGeometry args={[0.5, 0.375]}/>
-                <meshStandardMaterial map={map} transparent roughness={0.9}/>
-            </mesh>
-        </group>
-    );
-};
+/** The crest is cut out as real shapes, so it stays sharp up close. */
+const CrestFrame = ({at}: { at: Point }) => (
+    <group position={[at[0], at[1], 0]}>
+        <Model name="wall" part="frame"/>
+        <mesh geometry={useModel("wall").get("crest")!.geometry} material={mat.crestRed} receiveShadow/>
+    </group>
+);
 
 /** A clock hand. Its shadow would stay behind as it turns, so it has none. */
 const Hand = ({part, z, turn}: { part: "hourHand" | "minuteHand" | "secondHand"; z: number; turn: RefObject<Group | null> }) => {
@@ -267,7 +230,7 @@ const Room = () => (
         {/* Left wall: local x runs towards the back of the room. */}
         <group position-x={-S / 2} rotation-y={Math.PI / 2}>
             <WindowWall/>
-            <Interactive station="education" marker={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1] + 0.42, 0.08]}>
+            <Interactive station="education" marker={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1] + 0.5, 0.08]}>
                 <CrestFrame at={[-LEFT_WALL.crest[0], LEFT_WALL.crest[1]]}/>
             </Interactive>
             <Clock at={[-LEFT_WALL.clock[0], LEFT_WALL.clock[1]]}/>

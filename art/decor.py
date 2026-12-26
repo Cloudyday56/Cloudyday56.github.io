@@ -4,13 +4,15 @@ Models the smaller things in the room, with the tools from furniture.py. Run wit
     blender -b -P art/decor.py -- <output folder> [model,model] [preview]
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture
 from furniture import *  # noqa: F403
 
-MODELS = args[1].split(",") if len(args) > 1 else ["easel", "computer", "pc", "extras", "curtains", "rug"]
+MODELS = args[1].split(",") if len(args) > 1 else ["easel", "computer", "pc", "extras", "curtains", "rug", "wall"]
+PUBLIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
 
 
 # ---------- helpers ----------
@@ -1187,6 +1189,227 @@ def rug():
     parts.clear()
     to_blender(whole)
     save("rug", [whole])
+
+
+# ---------- wall ----------
+
+def outlines(d):
+    """The closed lines of an SVG path, y down, with curves split into short straight pieces."""
+    loops, line, at, start, control, previous = [], [], np.zeros(2), np.zeros(2), None, ""
+    tokens = re.findall(r"[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?", d)
+    size = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "A": 7, "Z": 0}
+    i, command = 0, ""
+    while i < len(tokens):
+        if tokens[i].isalpha():
+            command = tokens[i]
+            i += 1
+        kind, relative = command.upper(), command.islower()
+        n = [float(t) for t in tokens[i:i + size[kind]]]
+        i += size[kind]
+        if kind == "Z":
+            loops.append(np.array(line))
+            line, at = [], start
+        elif kind in "HV":
+            axis = "HV".index(kind)
+            at = at.copy()
+            at[axis] = n[0] + (at[axis] if relative else 0)
+            line.append(at)
+        else:
+            # The logos only have very shallow arcs, so a straight line will do
+            p = np.array(n[-2:] if kind == "A" else n).reshape(-1, 2) + (at if relative else 0)
+            if kind == "M":
+                if line:
+                    loops.append(np.array(line))
+                start, line, command = p[0], [], "l" if relative else "L"
+            if kind in "CS":
+                if kind == "S":
+                    p = np.vstack([2 * at - control if previous in "CS" else at, p])
+                control = p[1]
+                # More pieces where the line bends more
+                bend = np.linalg.norm(at - 2 * p[0] + p[1]) + np.linalg.norm(p[0] - 2 * p[1] + p[2])
+                steps = int(np.clip(math.sqrt(bend / outlines.fine), 1, 14))
+                line += [q for q in bezier([at, *p], steps)[1:-1]]
+            at = p[-1]
+            line.append(at)
+        previous = kind
+    return loops + ([np.array(line)] if line else [])
+
+
+def cutout(loops, z0, z1, mat, scale, middle, bevel):
+    """Raised flat shapes on the wall, from SVG lines. Their backs are left out."""
+    outlines_up = []
+    for q in loops:
+        q = (np.asarray(q) - middle) * [scale, -scale]
+        keep = np.linalg.norm(q - np.roll(q, 1, 0), axis=1) > 1e-5
+        outlines_up.append(q[keep])
+    o = plate(outlines_up[0], outlines_up[1:], z0, z1, mat, 0, bevel)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < z0 + bevel * 0.9], context="FACES")
+    bm.to_mesh(o.data)
+    bm.free()
+    return o
+
+
+def moulding(w, h, profile, mat):
+    """A frame with mitred corners. The profile goes around once, as (distance inwards from the edge, height)."""
+    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    for i, a in enumerate(corners):
+        b = corners[(i + 1) % 4]
+        rows = [[(sx * (w / 2 - d), sy * (h / 2 - d), z) for d, z in profile] for sx, sy in (a, b)]
+        along = 0 if i % 2 == 0 else 1
+        grain = np.array([[(p[along], d * 1.7, z * 1.7) for p, (d, z) in zip(row, profile)] for row in rows]) + rng.random(3) * 9
+        o = sheet(rows, mat, grain, None, closed=True)
+        o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
+        o.data.update()
+        core = sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)
+        if sum(f.normal.dot(f.center - core) * f.area for f in o.data.polygons) < 0:
+            o.data.flip_normals()
+
+
+def wall():
+    """The corkboard with the links, and the framed crest. Both hang on a wall: z = 0 is the wall, 0 their middle."""
+    walnut = wood("walnut", "#5a3420", "#7f5033", "#9b6943", 0.36, 11, 0.5)
+    oak = wood("oak", "#a06a3c", "#c08953", "#d6a672", 0.45, 10, 0.5)
+    brass = plain("brass", "#d8a955", 0.26, 0.95)
+    linen = cloth("linen", "#ddc9a6", "#f3e6cd", scale=560, strength=0.5)
+    page = plain("page", "#f6ecda", 0.95, vary="#fffaf0", scale=60)
+    white = plain("white", "#fffaf0", 0.5)
+    ink = plain("ink", "#4a3326", 0.8)
+    out = (math.pi / 2, 0, 0)
+
+    # Crest, 0.64 by 0.76 m
+    k = np.linspace(0, 1, 9)
+    dome = [(0.004 + 0.018 * (1 - math.cos(q * math.pi / 2)), 0.02 + 0.014 * math.sin(q * math.pi / 2)) for q in k]
+    slope = [(0.026 + 0.02 * q, 0.034 - 0.013 * q ** 1.6 - 0.0015 * math.sin(q * math.pi)) for q in np.linspace(0, 1, 9)]
+    moulding(0.64, 0.76, [(0, 0), (0, 0.017), (0.0025, 0.02), *dome, *slope, (0.046, 0.004)], walnut)
+    moulding(0.552, 0.672, [(0, 0.004), (0, 0.0225), (0.0015, 0.0245), (0.004, 0.025), (0.0065, 0.0245), (0.008, 0.0225), (0.008, 0.004)], brass)
+    # A cloth mat with a sloped edge around the paper
+    moulding(0.545, 0.665, [(0, 0.012), (0, 0.0165), (0.052, 0.0165), (0.052, 0.012)], linen)
+    moulding(0.443, 0.563, [(0, 0.012), (0, 0.0167), (0.006, 0.0118)], white)
+    flat = lambda o: o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
+    flat(board((0.46, 0.58, 0.006), (0, 0, 0.0085), page, 0, 0))
+    svg = open(os.path.join(PUBLIC, "mcgill-crest.svg"), encoding="utf8").read()
+    pale, red = re.findall(r' d="([^"]+)"', svg)
+    outlines.fine = 3
+    middle, scale = np.array([1598, 1200]), 0.5 / 2100
+    cutout(outlines(pale), 0.0115, 0.0142, white, scale, middle, 0.0006)
+    # Name plate
+    place(plate(rounded(0.17, 0.027, 0.004), [circle(0.0016, 10, (s * 0.077, 0)) for s in (-1, 1)], 0.0163, 0.0183, brass, 0, 0.0006), (0, -0.3067, 0))
+    label("McGill University", 0.0165, (0, -0.3062, 0.01845), ink)
+    piece("frame")
+    cutout(outlines(red), 0.0138, 0.0162, plain("red", "#c8382f", 0.5), scale, middle, 0.0004)
+    piece("crest")
+
+    # Corkboard, 1.04 by 0.68 m
+    edge = [(0.045 - 0.008 * (1 - math.cos(q)), 0.026 + 0.008 * math.sin(q)) for q in np.linspace(0, math.pi / 2, 6)]
+    moulding(1.04, 0.68, [(0, 0), (0, 0.028), (0.0025, 0.0325), (0.008, 0.034), (0.022, 0.0335), (0.026, 0.0315), (0.029, 0.0335), *edge[::-1], (0.045, 0.01)], oak)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            lathe([(0.0001, 0.0022), (0.003, 0.002), (0.0045, 0.0)], (x * 0.505, y * 0.325, 0.0333), brass, 14, out)
+
+    cork, nt, b = base("cork", 0.95)
+    cells = nt.nodes.new("ShaderNodeTexVoronoi")
+    cells.inputs["Scale"].default_value = 185
+    coords = grain_coords(nt, (1, 1, 1))
+    nt.links.new(coords, cells.inputs["Vector"])
+    split = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(cells.outputs["Color"], split.inputs[0])
+    fine = noise(nt, coords, 210, 4, 0.7)
+    tone = math_node(nt, "ADD", math_node(nt, "MULTIPLY", split.outputs[0], 0.62), math_node(nt, "MULTIPLY", fine, 0.4))
+    nt.links.new(ramp(nt, tone, [(0.13, "#8f5f38"), (0.22, "#bd8853"), (0.55, "#cf9d69"), (0.88, "#e0b683")]), b.inputs["Base Color"])
+    bump(nt, b, math_node(nt, "ADD", math_node(nt, "MULTIPLY", cells.outputs["Distance"], -0.8), fine), 0.6, 0.0025)
+    flat(board((0.96, 0.6, 0.014), (0, 0, 0.012), cork, 0, 0))
+    top = 0.0192
+
+    def card(w, h, mat, curl=0.012, n=17, up=0.0):
+        """Paper held at the top, with its lower corners coming off the board."""
+        rows = []
+        for v in np.linspace(0, 1, n):
+            rows.append([(u * w / 2, h / 2 - v * h, up + 0.0012 + curl * max(0, v - 0.45) ** 2 / 0.3 * (0.35 + 0.65 * u * u)) for u in np.linspace(-1, 1, n)])
+        o = sheet(rows, mat)
+        o.data.update()
+        if o.data.polygons[0].normal.z < 0:
+            o.data.flip_normals()
+        return o
+
+    def pin(x, y, z, color, lean=(0.16, 0.1)):
+        s = 1.25
+        o = lathe([(0.0001, 0.0225), (0.0068, 0.0222), (0.0082, 0.0205), (0.0078, 0.0185), (0.005, 0.0165), (0.0042, 0.011), (0.0052, 0.0065), (0.0098, 0.0045), (0.0104, 0.003), (0.009, 0.0015), (0.0001, 0.0012)], (0, 0, 0), color, 26)
+        o.data.transform(Matrix.Scale(s, 4))
+        place(o, (0, 0, 0), out)
+        place(o, (x, y, z), (lean[0], lean[1], 0))
+
+    def written(text, size, at, mat):
+        c = bpy.data.curves.new("t", "FONT")
+        c.body, c.size, c.align_x, c.align_y, c.resolution_u = text, size, "CENTER", "CENTER", 3
+        c.font = bpy.data.fonts.load("C:/Windows/Fonts/segoeprb.ttf")
+        o = bpy.data.objects.new("t", c)
+        bpy.context.scene.collection.objects.link(o)
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        bpy.data.objects.remove(o)
+        made = part([v.co[:] for v in me.vertices], [tuple(p.vertices) for p in me.polygons], mat, smooth=False)
+        return place(made, at)
+
+    clay, gold, blue, sage = (plain(n, c, 0.3) for n, c in (("clay", "#c9503c"), ("gold", "#e8ab45"), ("blue", "#3f6f96"), ("sage", "#6f9a78")))
+    mark = lambda name: re.findall(r'\sd="([^"]+)"', open(os.path.join(PUBLIC, name), encoding="utf8").read())
+    outlines.fine = 0.25
+    cat = outlines(mark("github-mark-white.svg")[0])
+    outlines.fine = 1.2
+    links = [q for d in mark("Linkedin.svg")[1:] for q in outlines(d)] + [np.array([(61.05, 178.67), (146.8, 178.67), (146.8, 436.6), (61.05, 436.6)])]
+    badges = (
+        ("GitHub", -0.292, 0.012, 0.055, plain("night", "#4a3d3f", 0.42), cat, 0.168 / 98, (48.9, 48), clay),
+        ("LinkedIn", 0.045, -0.012, -0.045, plain("sky", "#2d6ca6", 0.42), links, 0.215 / 512, (250, 250), gold),
+    )
+    for name, x, y, turn, back, shape, size, centre, color in badges:
+        start = len(parts)
+        card(0.305, 0.385, page)
+        # An enamel badge with the raised mark
+        place(plate(rounded(0.244, 0.244, 0.03, 10), [], 0.001, 0.0065, back, 0, 0.0016), (0, 0.038, 0))
+        place(cutout(shape, 0.0062, 0.0092, white, size, centre, 0.0007), (0, 0.038, 0))
+        written(name, 0.047, (0, -0.137, 0.0082), ink)
+        pin(0, 0.176, 0.001, color)
+        move(start, (x, y, top), (0, 0, turn))
+
+    # A yellow note with a tune on it
+    start = len(parts)
+    card(0.17, 0.165, plain("note", "#f0c465", 0.95, vary="#f7d482", scale=20), 0.016)
+    for x, y in ((-0.032, -0.026), (0.026, -0.016)):
+        head = place(plate([(0.0135 * math.cos(t), 0.0095 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 22, endpoint=False)], [], 0.0, 0.0008, ink, 0), (0, 0, 0), (0, 0, 0.35))
+        place(head, (x, y, 0.0026))
+        board((0.0042, 0.068, 0.0008), (x + 0.0112, y + 0.036, 0.003), ink, 0, 0)
+    plate([(-0.0229, 0.034), (-0.0229, 0.046), (0.0393, 0.0567), (0.0393, 0.0447)], [], 0.0026, 0.0034, ink, 0)
+    pin(0, 0.071, 0.001, blue, (0.12, -0.14))
+    move(start, (0.338, 0.158, top), (0, 0, -0.07))
+
+    # A pressed sprig under a strip of paper tape
+    start = len(parts)
+    leaf = plain("leaf", "#5f8355", 0.8, vary="#86a574", scale=45)
+    stalk = smooth_line([(0.012, -0.125, 0.003), (-0.004, -0.06, 0.004), (0.002, 0.01, 0.0045), (0.014, 0.075, 0.004)], 8)
+    tube(stalk, np.linspace(0.0024, 0.0011, len(stalk)), leaf, 6)
+    for i in range(11):
+        at = stalk[int(np.interp(i, [0, 10], [7, len(stalk) - 1]))]
+        side = 0 if i == 10 else (1 if i % 2 else -1)
+        long, wide, angle = 0.062 - 0.0022 * i, 0.0145 - 0.0006 * i, -side * (0.95 - 0.03 * i) - 0.14
+        rows = []
+        for v in np.linspace(0, 1, 9):
+            w = wide * math.sin(math.pi * min(1, v ** 0.75 + 0.02)) ** 0.8 + 0.0006
+            rows.append([(u * w, v * long, 0.0035 + 0.0028 * abs(u) + 0.005 * v * v + 0.0004 * i) for u in (-1, -0.5, 0, 0.5, 1)])
+        blade = sheet(rows, leaf)
+        blade.data.update()
+        if blade.data.polygons[0].normal.z < 0:
+            blade.data.flip_normals()
+        place(blade, (at[0], at[1], 0), (0, 0, angle))
+    tape = plain("tape", "#d98f6a", 0.8, vary="#e5a582", scale=70)
+    rough = np.linspace(-0.0125, 0.0125, 8)
+    strip = [(-0.036 + 0.002 * (i % 2), y) for i, y in enumerate(rough)] + [(0.036 - 0.002 * (i % 2), y) for i, y in enumerate(rough[::-1])]
+    place(plate(strip[::-1], [], 0.0062, 0.0068, tape, 0), (0.004, -0.083, 0), (0, 0, 0.14))
+    move(start, (0.338, -0.1, top), (0, 0, -0.12))
+    # Spare pins
+    for x, y, color, lean in ((0.215, -0.245, sage, (0.2, -0.1)), (0.243, -0.228, clay, (-0.1, 0.16)), (0.25, -0.258, gold, (0.15, 0.2))):
+        pin(x, y, top - 0.001, color, lean)
+    piece("corkboard")
+    finish_set("wall", 2048, ["crest"], shading=["crest"], detail={"frame": 0.9})
 
 
 for model in MODELS:
