@@ -37,7 +37,7 @@ export const Bio = () => (
 
 export const School = () => (
     <div className="flex items-center gap-4">
-        <img src={education.crest} alt="" width={72} height={54} className="w-[72px] shrink-0"/>
+        <img src={education.crest} alt="" width={56} height={71} className="w-14 shrink-0"/>
         <div>
             <p className="font-bold">{education.school}</p>
             <p>{education.degree}</p>

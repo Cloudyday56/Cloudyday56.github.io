@@ -6,6 +6,7 @@ import {MergeStatic} from "./MergeStatic";
 import {Model} from "./Model";
 import {Bookshelf} from "./objects/Bookshelf";
 import {Bin, Cabinet} from "./objects/Cabinet";
+import {Chair} from "./objects/Chair";
 import {Desk} from "./objects/Desk";
 import {Easel} from "./objects/Easel";
 import {BookPile, FloorLamp, SideTable} from "./objects/Lounge";
@@ -25,7 +26,7 @@ const Furniture = () => (
         <Place at="cabinet"><Cabinet/></Place>
         <Place at="bin"><Bin/></Place>
         <Place at="desk"><Desk/></Place>
-        <Place at="chair"><Model name="chair"/></Place>
+        <Place at="chair"><Chair/></Place>
         <Place at="pcTable"><PcTable/></Place>
         <Place at="bookshelf"><Bookshelf/></Place>
         <Place at="easel"><Easel/></Place>

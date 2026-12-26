@@ -39,7 +39,7 @@ function sketch(ctx: Ctx) {
     ctx.fillStyle = "#d89a5e";
     ctx.fillRect(0, 655, W, 12);
     shape(ctx, "rgba(58, 26, 18, 0.55)", () => ctx.ellipse(300, 850, 215, 34, 0, 0, 7));
-    shape(ctx, "rgba(58, 26, 18, 0.5)", () => ctx.ellipse(610, 900, 130, 22, 0, 0, 7));
+    shape(ctx, "rgba(58, 26, 18, 0.5)", () => ctx.ellipse(612, 858, 122, 20, 0, 0, 7));
 
     // Guitar
     ctx.save();
@@ -82,36 +82,24 @@ function sketch(ctx: Ctx) {
     ctx.restore();
 
     // Jar of brushes
-    const brushes = [[508, -0.2, "#d9694f"], [540, 0.03, "#3f74b5"], [566, 0.24, "#f0b545"]] as const;
+    ctx.save();
+    ctx.translate(590, 860);
+    ctx.scale(1.35, 1.35);
+    ctx.translate(-540, -786);
+    const brushes = [[508, -0.24, "#c8402f"], [540, 0.02, "#2f62a8"], [568, 0.26, "#2f7d5c"]] as const;
     for (const [x, lean, color] of brushes) {
         ctx.save();
         ctx.translate(x, 660);
         ctx.rotate(lean);
-        ctx.fillStyle = "#c98e55";
-        ctx.fillRect(-5, -150, 10, 170);
+        ctx.fillStyle = "#6b3820";
+        ctx.fillRect(-9, -130, 18, 150);
         ctx.fillStyle = "#e6dfd0";
-        ctx.fillRect(-7, -168, 14, 24);
-        shape(ctx, color, () => ctx.ellipse(0, -188, 12, 28, 0, 0, 7));
+        ctx.fillRect(-11, -156, 22, 28);
+        shape(ctx, color, () => ctx.ellipse(0, -180, 17, 34, 0, 0, 7));
         ctx.restore();
     }
     shape(ctx, gradient(ctx, 480, 0, 596, 0, "#a9d0cf", "#5d9596", "#36646b"), () => ctx.roundRect(480, 640, 116, 146, 16));
-
-    // Bat and ball
-    ctx.save();
-    ctx.translate(606, 778);
-    ctx.rotate(-0.4);
-    shape(ctx, "#e9b878", () => ctx.roundRect(-23, 40, 46, 138, 12));
-    shape(ctx, "#7c1a1c", () => ctx.ellipse(0, -10, 86, 88, 0, 0, 7));
-    shape(ctx, gradient(ctx, -80, -80, 80, 80, "#f0604a", "#c42f2d"), () => ctx.ellipse(-3, -13, 80, 82, 0, 0, 7));
-    // Bare wood where the blade meets the handle
-    shape(ctx, "#e9b878", () => {
-        ctx.moveTo(-50, 52);
-        ctx.lineTo(50, 52);
-        ctx.lineTo(24, 100);
-        ctx.lineTo(-24, 100);
-    });
     ctx.restore();
-    shape(ctx, gradient(ctx, 670, 820, 730, 890, "#ffffff", "#f3d9b0"), () => ctx.arc(530, 890, 34, 0, 7));
 }
 
 interface Stroke {

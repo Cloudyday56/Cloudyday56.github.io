@@ -1,1 +1,1 @@
-export const interests = ["Guitar", "visual arts", "ping pong"];
+export const interests = ["Guitar", "ping pong", "visual arts"];

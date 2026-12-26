@@ -16,9 +16,9 @@ const [from, to] = process.argv.slice(2);
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({"meshopt.encoder": MeshoptEncoder});
 
-const NAMES = ["beanbag", "guitar", "desk", "chair", "plants", "bookshelf", "lounge", "easel", "computer", "pc", "extras", "curtains", "rug"];
+const NAMES = ["beanbag", "guitar", "desk", "chair", "plants", "bookshelf", "lounge", "easel", "computer", "pc", "extras", "curtains", "rug", "wall"];
 /** Picture quality, where it differs from 74. */
-const QUALITY = {lounge: 66, rug: 50, extras: 64};
+const QUALITY = {lounge: 66, rug: 50, extras: 64, beanbag: 58, wall: 68};
 
 for (const name of NAMES) {
     const file = path.join(from, `${name}.glb`);
@@ -29,7 +29,7 @@ for (const name of NAMES) {
         dedup(),
         prune(),
         textureCompress({encoder: sharp, targetFormat: "webp", slots: /baseColorTexture/, quality: QUALITY[name] ?? 74, ...(name === "rug" && {resize: [1536, 1536]})}),
-        textureCompress({encoder: sharp, targetFormat: "webp", slots: normal, quality: name === "rug" ? 55 : 78, resize: name === "beanbag" ? [2048, 2048] : [1024, 1024]}),
+        textureCompress({encoder: sharp, targetFormat: "webp", slots: normal, quality: {rug: 55, beanbag: 42}[name] ?? 78, resize: name === "beanbag" ? [2048, 2048] : [1024, 1024]}),
         textureCompress({encoder: sharp, targetFormat: "webp", slots: /metallicRoughnessTexture/, quality: 55, resize: [512, 512]}),
         meshopt({encoder: MeshoptEncoder, level: "high"}),
     );
