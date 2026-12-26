@@ -1,3 +1,41 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* The canvas handles drag and pinch itself, so the page must not scroll or zoom. */
+html,
+body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+/* Page backdrop behind the room. The stars themselves are in scene/Stars.tsx. */
+.day-sky {
+    background: radial-gradient(circle at 50% 42%, #faeed9 0%, #efdcc0 55%, #e2c49d 100%);
+}
+
+.night-sky {
+    background:
+        radial-gradient(ellipse 60% 45% at 22% 24%, rgba(122, 92, 170, 0.45), transparent),
+        radial-gradient(ellipse 55% 50% at 82% 70%, rgba(62, 96, 170, 0.4), transparent),
+        linear-gradient(#0d1130, #1e2150 55%, #352c5c);
+}
+
+canvas {
+    touch-action: none;
+}
+
+@layer components {
+    .focus-ring {
+        @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-honey;
+    }
+
+    .round-button {
+        @apply focus-ring flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink shadow-md transition-colors hover:bg-white;
+    }
+
+    .pill {
+        @apply focus-ring min-h-11 whitespace-nowrap rounded-full px-4 text-sm font-bold text-ink shadow-md transition-colors;
+    }
+}

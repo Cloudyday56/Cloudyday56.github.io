@@ -4,18 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: "#ddefef",
-        secondary: "#21aedc",
-        "primary-content": "#0f1414",
-        base: {
-          100: "#09090b",
-          200: "#18181b",
-          300: "#27272a",
-          800: "#1f1f23",
-        },
+        ink: "#46301f",
+        cream: "#fff6e6",
+        sand: "#efdcc0",
+        dusk: "#2a2438",
+        honey: "#d98e32",
       },
       fontFamily: {
-        montserrat: ["Montserrat", "sans-serif"],
+        sans: ["Montserrat", "sans-serif"],
+      },
+      keyframes: {
+        fill: {from: {transform: "scaleX(0)"}},
+        panel: {from: {opacity: "0", transform: "translateY(16px)"}},
+      },
+      animation: {
+        fill: "fill 10s linear both",
+        panel: "panel 0.35s ease-out",
       },
     },
   },
