@@ -1,6 +1,7 @@
 import {useRef} from "react";
 import {useFrame} from "@react-three/fiber";
 import type {Mesh} from "three";
+import {grassSound} from "../../audio/effects";
 import {Egg} from "../Egg";
 import {mat} from "../materials";
 
@@ -21,7 +22,13 @@ export const GrassBlock = ({position}: { position: [number, number, number] }) =
 
     return (
         <group position={position} rotation-y={-0.35}>
-            <Egg onActivate={() => time.current >= HOP && (time.current = 0)}>
+            <Egg
+                onActivate={() => {
+                    if (time.current < HOP) return;
+                    time.current = 0;
+                    grassSound();
+                }}
+            >
                 <mesh
                     ref={block}
                     material={[mat.grassSide, mat.grassSide, mat.grassTop, mat.grassBottom, mat.grassSide, mat.grassSide]}

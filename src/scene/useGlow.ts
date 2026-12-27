@@ -11,6 +11,9 @@ function glow(material: Material) {
     let copy = glowing.get(material) as MeshStandardMaterial | undefined;
     if (!copy) {
         copy = material.clone();
+        // Not copied by clone(); swaying plants need them
+        copy.onBeforeCompile = material.onBeforeCompile;
+        copy.customProgramCacheKey = material.customProgramCacheKey;
         glowing.set(material, copy);
     }
     const lit = material.emissiveIntensity > 0 && material.emissive.getHex() !== 0;

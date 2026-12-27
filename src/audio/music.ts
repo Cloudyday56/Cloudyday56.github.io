@@ -452,12 +452,24 @@ function setUp() {
     return ctx;
 }
 
-function pauseLater(ctx: AudioContext, delay: number) {
+/** Sound effects need the audio on until this time. */
+let neededUntil = 0;
+
+function pauseLater(ctx: AudioContext, wait: number) {
     clearTimeout(suspendTimer);
+    const delay = Math.max(wait, (neededUntil - ctx.currentTime) * 1000);
     suspendTimer = setTimeout(() => {
         void ctx.suspend();
         silence?.pause();
     }, delay);
+}
+
+/** The shared audio output, kept on for a sound effect of this many seconds. */
+export function audioFor(seconds: number) {
+    const ctx = context && context.state === "running" ? context : unlockAudio();
+    neededUntil = Math.max(neededUntil, ctx.currentTime + seconds);
+    if (!playing) pauseLater(ctx, (guitarEnd - ctx.currentTime + 3) * 1000);
+    return ctx;
 }
 
 function fadeTo(ctx: AudioContext, volume: number, seconds: number) {

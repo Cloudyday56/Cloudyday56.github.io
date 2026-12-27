@@ -1,6 +1,7 @@
 import {useMemo, useRef} from "react";
 import {useFrame} from "@react-three/fiber";
 import {SpriteMaterial, type Sprite} from "three";
+import {coffeeSound} from "../../audio/effects";
 import {Egg} from "../Egg";
 import {Model} from "../Model";
 import {ignorePointer} from "../pointer";
@@ -8,7 +9,7 @@ import {glowTexture} from "../textures";
 
 const PUFFS = 14;
 /** Seconds the steam lasts after a click, and how long one puff rises. */
-const LASTS = 9;
+const LASTS = 4.5;
 const RISE = 2.6;
 
 export const Mug = ({position}: { position: [number, number, number] }) => {
@@ -23,7 +24,7 @@ export const Mug = ({position}: { position: [number, number, number] }) => {
         if (left.current <= 0) return;
         left.current -= delta;
         // Eases in and out, so the steam gathers and then thins away.
-        const strength = Math.min(1, (LASTS - left.current) / 0.8, Math.max(0, left.current) / 2.2);
+        const strength = Math.min(1, (LASTS - left.current) / 0.8, Math.max(0, left.current) / 1.8);
         puffs.current.forEach((puff, i) => {
             if (!puff) return;
             const t = (clock.elapsedTime / RISE + i / PUFFS) % 1;
@@ -37,7 +38,13 @@ export const Mug = ({position}: { position: [number, number, number] }) => {
 
     return (
         <group position={position}>
-            <Egg onActivate={() => (left.current = LASTS)} hit={{at: [0, 0.07, 0], radius: 0.1}}>
+            <Egg
+                onActivate={() => {
+                    left.current = LASTS;
+                    coffeeSound(LASTS);
+                }}
+                hit={{at: [0, 0.07, 0], radius: 0.1}}
+            >
                 <Model name="computer" part="mug"/>
             </Egg>
             {materials.map((material, i) => (

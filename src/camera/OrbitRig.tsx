@@ -9,7 +9,8 @@ import {panelSpace} from "../ui/panelLayout";
 const {ACTION} = CameraControlsImpl;
 
 const TARGET = new Vector3(0, 0.75, 0);
-const HOME_DIRECTION = new Vector3(1, 0.85, 1).normalize();
+/** Low enough to look into the garden through the window. */
+const HOME_DIRECTION = new Vector3(1, 0.63, 1).normalize();
 /** Radius of a sphere that holds the room. Tall screens are limited by the room's wider side. */
 const ROOM_RADIUS = {wide: 4.35, tall: 4.7};
 const MIN_DISTANCE = 5;
@@ -22,6 +23,8 @@ const INTRO = {wide: {zoom: 1.5, right: 0.2, down: 0}, tall: {zoom: 1.08, right:
 const SMOOTH_TIME = 0.35;
 /** The move into the studio is slower than normal camera moves. */
 const ENTER_TIME = 0.75;
+/** Going straight from one object to another takes longer the further apart they are. */
+const HOP_TIME = {near: 0.4, perMetre: 0.09, most: 0.8};
 
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -100,6 +103,7 @@ const OrbitRig = () => {
 
         if (!focus) {
             if (!saved.current) return;
+            c.smoothTime = SMOOTH_TIME;
             const {position, target} = useStudio.getState().moved ? saved.current : {position: home.current, target: TARGET};
             moveTo(c, position, target, true);
             void c.setFocalOffset(0, 0, 0, !reducedMotion.matches);
@@ -109,6 +113,7 @@ const OrbitRig = () => {
         }
 
         c.enabled = false;
+        const hopping = saved.current !== null;
         saved.current ??= {position: c.getPosition(new Vector3(), true), target: c.getTarget(new Vector3(), true)};
 
         const {target, direction, radius} = STATIONS[focus];
@@ -118,7 +123,11 @@ const OrbitRig = () => {
         const distance = radius / (halfHeight * freeShare);
         const metresPerPixel = (2 * halfHeight * distance) / height;
 
-        moveTo(c, direction.clone().multiplyScalar(distance).add(target), target, true);
+        const position = direction.clone().multiplyScalar(distance).add(target);
+        c.smoothTime = hopping
+            ? Math.min(HOP_TIME.most, HOP_TIME.near + HOP_TIME.perMetre * position.distanceTo(c.getPosition(new Vector3(), false)))
+            : SMOOTH_TIME;
+        moveTo(c, position, target, true);
         // Shift the view so the object sits in the part of the screen the panel leaves free.
         void c.setFocalOffset(
             (panel.right / 2) * metresPerPixel,

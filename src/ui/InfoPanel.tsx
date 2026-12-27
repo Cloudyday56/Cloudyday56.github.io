@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from "react";
 import {LABELS, type StationId} from "../content/menu";
 import {leafCount} from "../content/pages";
 import {isBook, projects, type Project} from "../content/projects";
+import {neighbour} from "../content/tour";
 import {useStudio} from "../store/studio";
 import {Bio, Education, Links, ProjectDetails, Work} from "./Content";
 import Icon from "./Icon";
@@ -20,6 +21,18 @@ const PageTurner = ({project}: { project: Project }) => {
         >
             <Icon name="page"/>
             {last ? "Back to the first page" : "Turn the page"}
+        </button>
+    );
+};
+
+/** Goes straight to the object before or after this one, without returning to the room. */
+const Browse = ({from, by}: { from: StationId; by: 1 | -1 }) => {
+    const to = neighbour(from, by);
+    const name = `${by > 0 ? "Next" : "Previous"}: ${LABELS[to]}`;
+    return (
+        <button type="button" onClick={() => useStudio.getState().open(to)} aria-label={name}
+                className="round-button bg-sand hover:bg-honey">
+            <Icon name={by > 0 ? "next" : "back"}/>
         </button>
     );
 };
@@ -60,7 +73,7 @@ function useWindowSize() {
 const InfoPanel = () => {
     const focus = useStudio((s) => s.focus);
     const tourStep = useStudio((s) => s.tourStep);
-    const {close, goToStep, setTourPaused} = useStudio.getState();
+    const {open, close, goToStep, setTourPaused} = useStudio.getState();
     const {width, height} = useWindowSize();
     const closeButton = useRef<HTMLButtonElement>(null);
     const isOpen = focus !== null;
@@ -69,17 +82,19 @@ const InfoPanel = () => {
         if (!isOpen) return;
         const opener = document.activeElement;
         const onKeyDown = (e: KeyboardEvent) => {
-            const step = useStudio.getState().tourStep;
+            const {focus: current, tourStep: step} = useStudio.getState();
             if (e.key === "Escape") close();
-            else if (step !== null && e.key === "ArrowRight") goToStep(step + 1);
-            else if (step !== null && e.key === "ArrowLeft") goToStep(step - 1);
+            const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+            if (!by || !current) return;
+            if (step !== null) goToStep(step + by);
+            else open(neighbour(current, by));
         };
         window.addEventListener("keydown", onKeyDown);
         return () => {
             window.removeEventListener("keydown", onKeyDown);
             if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll: true});
         };
-    }, [isOpen, close, goToStep]);
+    }, [isOpen, open, close, goToStep]);
 
     useEffect(() => {
         if (isOpen) closeButton.current?.focus({preventScroll: true});
@@ -104,15 +119,19 @@ const InfoPanel = () => {
             <div className="flex min-h-0 flex-col overflow-hidden portrait:flex-1 rounded-2xl bg-cream shadow-xl">
                 <div className="flex items-center justify-between gap-4 px-6 pb-2 pt-4">
                     <h2 id="panel-title" className="text-2xl font-bold">{LABELS[focus]}</h2>
-                    <button
-                        ref={closeButton}
-                        type="button"
-                        onClick={close}
-                        aria-label="Close"
-                        className="round-button bg-sand hover:bg-honey"
-                    >
-                        <Icon name="close"/>
-                    </button>
+                    <div className="flex shrink-0 gap-2">
+                        {/* The tour has its own controls below. */}
+                        {tourStep === null && <><Browse from={focus} by={-1}/><Browse from={focus} by={1}/></>}
+                        <button
+                            ref={closeButton}
+                            type="button"
+                            onClick={close}
+                            aria-label="Close"
+                            className="round-button bg-sand hover:bg-honey"
+                        >
+                            <Icon name="close"/>
+                        </button>
+                    </div>
                 </div>
                 <div
                     key={tourStep ?? focus}

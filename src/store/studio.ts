@@ -9,7 +9,7 @@ interface StudioState {
     entered: boolean;
     night: boolean;
     music: boolean;
-    /** Which scenery is outside the window; see scene/views.ts. */
+    /** Which garden is outside the window; see scene/garden.ts. */
     view: number;
     /** How many leaves are turned in the open book. */
     bookLeaf: number;

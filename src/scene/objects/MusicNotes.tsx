@@ -44,10 +44,12 @@ interface MusicNotesProps {
     playing: () => boolean;
     position: [number, number, number];
     tone?: keyof typeof COLORS;
+    /** Size of the notes; 1 is normal. */
+    size?: number;
 }
 
 /** Music notes that drift up while something plays. */
-export const MusicNotes = ({playing, position, tone = "bold"}: MusicNotesProps) => {
+export const MusicNotes = ({playing, position, tone = "bold", size = 1}: MusicNotesProps) => {
     const notes = useRef<(Sprite | null)[]>([]);
     const strength = useRef(0);
     const materials = useMemo(() => {
@@ -65,7 +67,7 @@ export const MusicNotes = ({playing, position, tone = "bold"}: MusicNotesProps) 
             if (!note) return;
             const t = (clock.elapsedTime / 4.2 + i / NOTES) % 1;
             note.position.set(Math.sin(t * 6 + i * 2) * 0.1 + t * 0.12, t * 0.62, t * 0.12);
-            note.scale.setScalar(0.1 + 0.07 * Math.sin(Math.PI * t));
+            note.scale.setScalar(size * (0.1 + 0.07 * Math.sin(Math.PI * t)));
             materials[i].opacity = strength.current * Math.sin(Math.PI * t);
             note.visible = strength.current > 0;
         });

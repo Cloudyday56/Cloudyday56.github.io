@@ -12,7 +12,7 @@ import {Easel} from "./objects/Easel";
 import {BookPile, FloorLamp, SideTable} from "./objects/Lounge";
 import {MusicNotes} from "./objects/MusicNotes";
 import {PcTable} from "./objects/Pc";
-import {Plant} from "./objects/Plants";
+import {SwayingPlant} from "./objects/Plants";
 import {blockPointer} from "./pointer";
 
 const Place = ({at, scale = 1, children}: { at: keyof typeof LAYOUT; scale?: number; children: ReactNode }) => (
@@ -33,7 +33,7 @@ const Furniture = () => (
         <Place at="easel"><Easel/></Place>
         <Place at="guitar" scale={1.25}>
             <Egg onActivate={playGuitar}><MergeStatic><Model name="guitar"/></MergeStatic></Egg>
-            <MusicNotes playing={isGuitarPlaying} position={[0, 0.5, 0.2]} tone="light"/>
+            <MusicNotes playing={isGuitarPlaying} position={[0, 0.5, 0.2]} tone="light" size={0.65}/>
         </Place>
         <Place at="basket"><Model name="lounge" part="basket"/></Place>
         <Place at="beanbag"><Model name="beanbag"/></Place>
@@ -41,8 +41,8 @@ const Furniture = () => (
         <Place at="sideTable"><SideTable/></Place>
         <Place at="pouf"><Model name="lounge" part="pouf"/></Place>
         <Place at="bookPile"><BookPile/></Place>
-        <Place at="tallPlant" scale={0.92}><Plant kind="tall"/></Place>
-        <Place at="cornerPlant" scale={0.8}><Plant kind="broad"/></Place>
+        <Place at="tallPlant" scale={0.92}><SwayingPlant kind="tall"/></Place>
+        <Place at="cornerPlant" scale={0.8}><SwayingPlant kind="broad" bend={2}/></Place>
         </MergeStatic>
     </group>
 );

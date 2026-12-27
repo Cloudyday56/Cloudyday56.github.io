@@ -10,6 +10,7 @@ import {
     type Group,
     type InstancedMesh,
 } from "three";
+import {windowSound} from "../audio/effects";
 import {useStudio} from "../store/studio";
 import {Box} from "./Box";
 import {Egg} from "./Egg";
@@ -79,7 +80,12 @@ const WindowWall = () => {
             <group position-x={(right + S / 2) / 2}><Panelling length={S / 2 - right}/></group>
 
             <group position={[x, middle, -T + 0.01]} userData={LIVE}>
-                <Egg onActivate={useStudio.getState().nextView}>
+                <Egg
+                    onActivate={() => {
+                        useStudio.getState().nextView();
+                        windowSound();
+                    }}
+                >
                     <WindowView width={width} height={opening}/>
                 </Egg>
             </group>

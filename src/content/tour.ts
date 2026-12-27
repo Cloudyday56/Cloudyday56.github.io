@@ -34,3 +34,9 @@ export const TOUR: TourStep[] = [
     })),
     {station: "links", duration: 8000},
 ];
+
+/** The object before (-1) or after (1) this one, in the order of the tour. The ends join up. */
+export function neighbour(station: StationId, by: 1 | -1) {
+    const at = TOUR.findIndex((step) => step.station === station);
+    return TOUR[(at + by + TOUR.length) % TOUR.length].station;
+}

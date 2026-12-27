@@ -1,6 +1,7 @@
 import {useRef} from "react";
 import {useFrame} from "@react-three/fiber";
 import {MathUtils, type Group} from "three";
+import {chairSound} from "../../audio/effects";
 import {Egg} from "../Egg";
 import {Model} from "../Model";
 
@@ -23,6 +24,7 @@ export const Chair = () => {
         seat.current.rotation.y += step;
         left.current -= step;
         if (!left.current) speed.current = 0;
+        chairSound(speed.current);
         // Shadows are only drawn when something moves
         gl.shadowMap.needsUpdate = true;
     });
@@ -31,6 +33,7 @@ export const Chair = () => {
         <Egg
             onActivate={() => {
                 // Another click while it turns adds to the spin
+                chairSound(speed.current || CREEP);
                 const quarters = 2 + Math.floor(Math.random() * 3);
                 left.current = Math.min(left.current + quarters * Math.PI / 2, Math.PI * 6);
             }}

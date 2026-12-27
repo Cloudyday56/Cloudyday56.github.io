@@ -10,6 +10,7 @@ import {
     type Group,
 } from "three";
 import {dayNight} from "../dayNight";
+import {pcSound} from "../../audio/effects";
 import {Egg} from "../Egg";
 import {MergeStatic} from "../MergeStatic";
 import {Model} from "../Model";
@@ -80,7 +81,13 @@ const Case = () => {
     });
 
     return (
-        <Egg onActivate={() => (preset.current = (preset.current + 1) % PRESETS.length)}>
+        <Egg
+            onActivate={() => {
+                preset.current = (preset.current + 1) % PRESETS.length;
+                // The last preset is lights off
+                pcSound(preset.current < PRESETS.length - 1);
+            }}
+        >
             <Model name="pc" part="case"/>
             <MergeStatic>
                 {[0, 1, 2, 3].map((i) => (
