@@ -2,9 +2,8 @@ import {useEffect, useRef, useState} from "react";
 import {LABELS, type StationId} from "../content/menu";
 import {leafCount} from "../content/pages";
 import {isBook, projects, type Project} from "../content/projects";
-import {TOUR, type TourStep} from "../content/tour";
 import {useStudio} from "../store/studio";
-import {Bio, CourseDetails, Education, JobDetails, Links, ProjectDetails, School, Work} from "./Content";
+import {Bio, Education, Links, ProjectDetails, Work} from "./Content";
 import Icon from "./Icon";
 import TourControls from "./TourControls";
 import {panelSpace} from "./panelLayout";
@@ -25,16 +24,7 @@ const PageTurner = ({project}: { project: Project }) => {
     );
 };
 
-const PanelContent = ({station, part}: { station: StationId; part?: TourStep["part"] }) => {
-    switch (part?.kind) {
-        case "school":
-            return <School/>;
-        case "course":
-            return <CourseDetails course={part.course}/>;
-        case "job":
-            return <JobDetails employer={part.employer} job={part.job}/>;
-    }
-
+const PanelContent = ({station}: { station: StationId }) => {
     switch (station) {
         case "about":
             return <Bio/>;
@@ -96,9 +86,8 @@ const InfoPanel = () => {
     }, [isOpen]);
 
     if (!focus) return null;
-    const step = tourStep === null ? null : TOUR[tourStep];
     // Visitors who start reading or scrolling keep the page until they press play again.
-    const holdTour = step ? () => setTourPaused(true) : undefined;
+    const holdTour = tourStep !== null ? () => setTourPaused(true) : undefined;
 
     const {right, bottom} = panelSpace(width, height);
     const place = bottom
@@ -114,7 +103,7 @@ const InfoPanel = () => {
         >
             <div className="flex min-h-0 flex-col overflow-hidden portrait:flex-1 rounded-2xl bg-cream shadow-xl">
                 <div className="flex items-center justify-between gap-4 px-6 pb-2 pt-4">
-                    <h2 id="panel-title" className="text-2xl font-bold">{step?.title ?? LABELS[focus]}</h2>
+                    <h2 id="panel-title" className="text-2xl font-bold">{LABELS[focus]}</h2>
                     <button
                         ref={closeButton}
                         type="button"
@@ -131,7 +120,7 @@ const InfoPanel = () => {
                     onPointerDown={holdTour}
                     className="min-h-0 flex-1 animate-panel overflow-y-auto overscroll-contain px-6 pb-6 pt-2 leading-relaxed"
                 >
-                    <PanelContent station={focus} part={step?.part}/>
+                    <PanelContent station={focus}/>
                 </div>
                 {tourStep !== null && <TourControls step={tourStep}/>}
             </div>

@@ -1,5 +1,5 @@
 import type {ReactNode} from "react";
-import {playGuitar} from "../audio/music";
+import {isGuitarPlaying, playGuitar} from "../audio/music";
 import {Egg} from "./Egg";
 import {LAYOUT} from "./layout";
 import {MergeStatic} from "./MergeStatic";
@@ -10,6 +10,7 @@ import {Chair} from "./objects/Chair";
 import {Desk} from "./objects/Desk";
 import {Easel} from "./objects/Easel";
 import {BookPile, FloorLamp, SideTable} from "./objects/Lounge";
+import {MusicNotes} from "./objects/MusicNotes";
 import {PcTable} from "./objects/Pc";
 import {Plant} from "./objects/Plants";
 import {blockPointer} from "./pointer";
@@ -32,6 +33,7 @@ const Furniture = () => (
         <Place at="easel"><Easel/></Place>
         <Place at="guitar" scale={1.25}>
             <Egg onActivate={playGuitar}><MergeStatic><Model name="guitar"/></MergeStatic></Egg>
+            <MusicNotes playing={isGuitarPlaying} position={[0, 0.5, 0.2]} tone="light"/>
         </Place>
         <Place at="basket"><Model name="lounge" part="basket"/></Place>
         <Place at="beanbag"><Model name="beanbag"/></Place>

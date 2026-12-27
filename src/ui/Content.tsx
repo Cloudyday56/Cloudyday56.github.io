@@ -35,7 +35,7 @@ export const Bio = () => (
     </>
 );
 
-export const School = () => (
+const School = () => (
     <div className="flex items-center gap-4">
         <img src={education.crest} alt="" width={56} height={71} className="w-14 shrink-0"/>
         <div>
@@ -46,7 +46,7 @@ export const School = () => (
     </div>
 );
 
-export const CourseDetails = ({course}: { course: Course }) => (
+const CourseDetails = ({course}: { course: Course }) => (
     <>
         <p className="text-sm">{course.detail}</p>
         <p className="mt-2">{course.description}</p>
@@ -75,11 +75,13 @@ export const Education = () => (
 );
 
 const EmployerHeader = ({employer: {company, location, logo}}: { employer: Employer }) => (
-    <>
-        <img src={logo} alt="" width={160} height={86} className="w-40 rounded-lg"/>
-        <p className="mt-2 font-bold">{company}</p>
-        <p className="text-sm">{location}</p>
-    </>
+    <div className="flex items-center gap-4">
+        <img src={logo} alt="" width={128} height={69} className="w-32 shrink-0 rounded-lg"/>
+        <div>
+            <p className="font-bold">{company}</p>
+            <p className="text-sm">{location}</p>
+        </div>
+    </div>
 );
 
 const JobBody = ({job}: { job: Job }) => (
@@ -87,14 +89,6 @@ const JobBody = ({job}: { job: Job }) => (
         <p className="text-sm">{job.period}</p>
         <p className="mt-2">{job.description}</p>
         <Tags items={job.skills}/>
-    </>
-);
-
-/** One job on its own, as shown in the tour. The panel title already names it. */
-export const JobDetails = ({employer, job}: { employer: Employer; job: Job }) => (
-    <>
-        <EmployerHeader employer={employer}/>
-        <div className="mt-4"><JobBody job={job}/></div>
     </>
 );
 
@@ -129,7 +123,10 @@ export const ProjectDetails = ({project}: { project: Project }) => (
 );
 
 export const Links = () => (
-    <div className="flex flex-wrap gap-3">
-        {links.map(({label, url}) => <LinkButton key={url} href={url}>{label}</LinkButton>)}
-    </div>
+    <>
+        <p className="mb-4 text-lg font-bold">Let's connect!</p>
+        <div className="flex flex-wrap gap-3">
+            {links.map(({label, url}) => <LinkButton key={url} href={url}>{label}</LinkButton>)}
+        </div>
+    </>
 );

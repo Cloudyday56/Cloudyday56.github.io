@@ -15,10 +15,11 @@ import {bookPages, leafCount} from "../../content/pages";
 import type {Project} from "../../content/projects";
 import {TOUR} from "../../content/tour";
 import {useStudio} from "../../store/studio";
-import {Box} from "../Box";
 import {Interactive} from "../Interactive";
 import {LIVE} from "../live";
 import {mat} from "../materials";
+import {Model} from "../Model";
+import {useModel} from "../models";
 import {DRAG_LIMIT} from "../pointer";
 import {BOOK_REACH} from "../stations";
 import {coverTexture, pageTexture} from "../textures";
@@ -89,6 +90,14 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
     const {image} = useTexture(project.image) as { image: HTMLImageElement };
     const book = useRef<Group>(null);
     const cover = useRef<Group>(null);
+    const spine = useRef<Group>(null);
+    const parts = useModel("joinery");
+    /** The cloth is white in the model, and takes on this book's colour. */
+    const cloth = useMemo(() => {
+        const copy = (parts.get("bookCover")!.material as MeshStandardMaterial).clone();
+        copy.color.copy(material.color);
+        return copy;
+    }, [parts, material]);
     /** Pages that cannot be seen while the book is shut, and so need not be drawn. */
     const inside = useRef<Group>(null);
     const insideCover = useRef<Mesh>(null);
@@ -100,8 +109,8 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
     const leaves = leafCount(project);
 
     const coverMap = useMemo(
-        () => coverTexture(project, image, `#${material.color.getHexString()}`),
-        [project, image, material],
+        () => coverTexture(project, image),
+        [project, image],
     );
     /** One material per page. Backs of leaves are drawn on the reverse side. */
     const pages = useMemo(() => {
@@ -140,6 +149,8 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
         book.current.rotation.x = -0.16 - o * 0.12;
         cover.current.rotation.y = -Math.PI * c;
         cover.current.position.z = BLOCK + 0.0085 - c * (BLOCK + 0.006);
+        // The spine folds flat behind the open cover
+        if (spine.current) spine.current.rotation.y = -Math.PI / 2 * c;
     });
 
     const turnPage = (e: ThreeEvent<MouseEvent>) => {
@@ -165,9 +176,12 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
                 onPointerOut={() => useStudio.getState().setOverEgg(false)}
             >
                 <group position-y={H / 2}>
-                    <Box size={[W, H, 0.005]} at={[W / 2, 0, 0]} material={material} radius={0.002}/>
-                    <Box size={[0.006, H, BLOCK + 0.01]} at={[-0.002, 0, BLOCK / 2 + 0.002]} material={material} radius={0.002}/>
-                    <Box size={[PAGE.w, PAGE.h, BLOCK]} at={[PAGE.w / 2, 0, BLOCK / 2 + 0.0025]} material={mat.paper} radius={0}/>
+                    <mesh geometry={parts.get("bookBack")!.geometry} material={cloth} castShadow receiveShadow/>
+                    <Model name="joinery" part="bookPages"/>
+                    <group ref={spine}>
+                        <mesh geometry={parts.get("bookSpine")!.geometry} material={cloth} castShadow receiveShadow/>
+                        <Model name="joinery" part="bookBands"/>
+                    </group>
                     <group ref={inside}>
                     <mesh position={[PAGE.w / 2, 0, BLOCK + 0.0036]} material={pages[pages.length - 1]}>
                         <planeGeometry args={[PAGE.w, PAGE.h]}/>
@@ -177,10 +191,10 @@ export const ProjectBook = ({project, x, material}: { project: Project; x: numbe
                     ))}
                     </group>
                     <group ref={cover} position-z={BLOCK + 0.0085}>
-                        <Box size={[W, H, 0.005]} at={[W / 2, 0, 0]} material={material} radius={0.002}/>
+                        <mesh geometry={parts.get("bookCover")!.geometry} material={cloth} castShadow receiveShadow/>
                         <mesh position={[W / 2, 0, 0.0028]}>
                             <planeGeometry args={[W - 0.004, H - 0.004]}/>
-                            <meshStandardMaterial map={coverMap} roughness={0.55}/>
+                            <meshStandardMaterial map={coverMap} transparent roughness={0.5}/>
                         </mesh>
                         <mesh ref={insideCover} position={[PAGE.w / 2, 0, -0.0028]} rotation-y={Math.PI} material={pages[0]}>
                             <planeGeometry args={[PAGE.w, PAGE.h]}/>

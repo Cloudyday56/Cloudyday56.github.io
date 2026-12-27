@@ -68,8 +68,6 @@ const WindowWall = () => {
     const middle = (bottom + top) / 2;
     const opening = top - bottom;
     const wall = {material: mat.wall, radius: 0, cast: false};
-    const frame = {material: mat.trim, radius: 0.008, cast: false};
-    const panes = [1, 2].map((i) => left + (width * i) / 3);
 
     return (
         <>
@@ -85,13 +83,7 @@ const WindowWall = () => {
                     <WindowView width={width} height={opening}/>
                 </Egg>
             </group>
-            <Box size={[width + 0.12, 0.07, 0.07]} at={[x, top + 0.02, 0]} {...frame}/>
-            <Box size={[width + 0.12, 0.09, 0.12]} at={[x, bottom - 0.02, 0.01]} {...frame}/>
-            <Box size={[0.07, opening, 0.07]} at={[left - 0.02, middle, 0]} {...frame}/>
-            <Box size={[0.07, opening, 0.07]} at={[right + 0.02, middle, 0]} {...frame}/>
-            {panes.map((px) => <Box key={px} size={[0.04, opening, 0.05]} at={[px, middle, -T / 2]} {...frame}/>)}
-            <Box size={[width, 0.032, 0.045]} at={[x, bottom + opening * 0.3, -T / 2]} {...frame}/>
-
+            <group position-x={x}><Model name="joinery" part="window" cast={false}/></group>
             <group position={[x, 0, 0.1]}><Model name="curtains"/></group>
         </>
     );
@@ -145,13 +137,8 @@ const Clock = ({at}: { at: Point }) => {
 
 const WallShelf = ({at}: { at: Point }) => (
     <group position={[at[0], at[1], 0.12]}>
-        <Box size={[0.8, 0.035, 0.22]} at={[0, 0, 0]} material={mat.wood} radius={0.008}/>
-        {[-0.28, 0.28].map((x) => (
-            <Box key={x} size={[0.025, 0.12, 0.16]} at={[x, -0.075, -0.03]} material={mat.darkWood} radius={0.006}/>
-        ))}
+        <Model name="joinery" part="shelf"/>
         <group position={[-0.24, 0.018, 0]} scale={0.42}><Plant kind="trailing" pot="pale"/></group>
-        <Box size={[0.045, 0.2, 0.15]} at={[0.02, 0.118, 0]} material={mat.cushion} radius={0.005}/>
-        <Box size={[0.035, 0.23, 0.15]} at={[0.062, 0.133, 0]} material={mat.bookBlue} radius={0.005}/>
         <group position={[0.26, 0.018, 0]} scale={0.3}><Plant kind="broad"/></group>
     </group>
 );

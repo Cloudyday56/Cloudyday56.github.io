@@ -10,6 +10,7 @@ import FpsCounter from "./FpsCounter";
 import Furniture from "./Furniture";
 import {ROOM} from "./layout";
 import Lighting from "./Lighting";
+import {loadDetails} from "./models";
 import PaperPlane from "./PaperPlane";
 import Room from "./Room";
 import Stars from "./Stars";
@@ -37,6 +38,19 @@ const Warmup = () => {
             setReady(false);
         };
     }, [gl, scene, camera]);
+
+    return null;
+};
+
+/** Sharpens the models once the room is up, while the visitor is still on the intro page. */
+const Details = () => {
+    const gl = useThree((s) => s.gl);
+
+    useEffect(() => {
+        const stop = new AbortController();
+        void loadDetails(gl, stop.signal);
+        return () => stop.abort();
+    }, [gl]);
 
     return null;
 };
@@ -83,6 +97,7 @@ const Studio = () => {
             <ContactShadows frames={1} position={[0, 0.003, 0]} scale={ROOM.size} far={0.5} blur={1.6} opacity={0.5}
                             resolution={512} color="#4a2a14"/>
             <Warmup/>
+            {ready && <Details/>}
             {SHOW_FPS && <FpsCounter/>}
         </Canvas>
     );

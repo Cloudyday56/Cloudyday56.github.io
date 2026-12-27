@@ -338,6 +338,8 @@ function playPhrase(ctx: BaseAudioContext, out: AudioNode, index: number, from: 
     return time;
 }
 
+export const isGuitarPlaying = () => !!context && context.currentTime < guitarEnd;
+
 /** Plays the next phrase. Clicking again before it ends lines up the one after, so the tune runs on. */
 export function playGuitar() {
     const ctx = unlockAudio();

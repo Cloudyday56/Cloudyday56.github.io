@@ -21,7 +21,7 @@ const TABLE = 0.56;
 /** Case size: wide, low and deep, with glass on the front and the left side. Matches art/decor.py. */
 const [W, H, D] = [0.34, 0.4, 0.44];
 
-const blade = new MeshStandardMaterial({color: "#5c616c", roughness: 0.5, transparent: true, opacity: 0.8, side: DoubleSide});
+const blade = new MeshStandardMaterial({color: "#6d6058", roughness: 0.5, transparent: true, opacity: 0.8, side: DoubleSide});
 const glass = new MeshStandardMaterial({
     color: "#bcd3dc", roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.1, depthWrite: false, side: DoubleSide,
 });
@@ -103,7 +103,7 @@ const Case = () => {
     );
 };
 
-/** A small desk beside the main one, for a black glass-cornered PC. */
+/** A small desk beside the main one, for a glass-cornered PC. */
 export const PcTable = () => (
     <>
         <Model name="pc" part="pcTable"/>

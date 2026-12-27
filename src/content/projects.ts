@@ -19,15 +19,11 @@ export const projects: Project[] = [
         id: "coinxel",
         name: "Coinxel",
         description:
-            "A 3D voxel world for learning how stock trading works. Buy, sell short and trade options, then reshape the price curve and watch every position recalculate.",
+            "A 3D voxel world for learning how stock trading works. Buy, sell short and trade options and futures, then reshape the price curve and watch every position recalculate.",
         image: "/coinxel.webp",
         facts: [
-            {label: "Simulation", value: "C++ and raylib"},
-            {label: "Interface", value: "TypeScript"},
-            {label: "Runs on", value: "WebAssembly"},
-            {label: "Options", value: "Black-Scholes pricing"},
-            {label: "Shorting", value: "Margin calls"},
-            {label: "Deploy", value: "GitHub Actions"},
+            {label: "Stack", value: "C++ & raylib"},
+            {label: "Support", value: "Options & Futures"},
         ],
         links: [
             {label: "Play it", url: "https://cloudyday56.github.io/Coinxel/"},
@@ -38,7 +34,7 @@ export const projects: Project[] = [
         id: "easyinvoice",
         name: "EasyInvoice",
         description:
-            "Takes supplier invoices from upload to payment, with fraud scoring, approval routing and a tamper-evident audit trail. Built at the CodeJam 16 hackathon.",
+            "Takes supplier invoices from upload to payment, with fraud scoring, approval routing and a tamper-evident audit trail.",
         image: "/easyinvoice.webp",
         facts: [
             {label: "Frontend", value: "React + TypeScript"},

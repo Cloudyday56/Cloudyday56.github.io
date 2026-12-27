@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furniture
 from furniture import *  # noqa: F403
 
-MODELS = args[1].split(",") if len(args) > 1 else ["easel", "computer", "pc", "extras", "curtains", "rug", "wall"]
+MODELS = args[1].split(",") if len(args) > 1 else ["easel", "computer", "pc", "extras", "curtains", "rug", "wall", "joinery"]
 PUBLIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "public")
 
 
@@ -583,12 +583,12 @@ def computer():
 def pc():
     """A glass-cornered PC on a small table. The site adds the glass, the lights and the turning blades."""
     W, H, D, wall = 0.34, 0.4, 0.44, 0.012
-    shell = plain("shell", "#2e2a2b", 0.42, 0.35, vary="#353032", scale=500)
-    dark = plain("dark", "#1b191a", 0.7)
-    fabric = plain("fabric", "#262324", 0.8)
+    shell = plain("shell", "#4b382e", 0.42, 0.15, vary="#544035", scale=500)
+    dark = plain("dark", "#2c211c", 0.7)
+    fabric = plain("fabric", "#3a2c25", 0.8)
     circuit, nt, b = base("circuit", 0.55)
     n = noise(nt, grain_coords(nt, (1, 60, 60)), 1.2, 2, 0.5)
-    nt.links.new(ramp(nt, n, [(0.42, "#26292b"), (0.47, "#3a4043"), (0.52, "#26292b"), (0.6, "#30363a")]), b.inputs["Base Color"])
+    nt.links.new(ramp(nt, n, [(0.42, "#33291f"), (0.47, "#54463a"), (0.52, "#33291f"), (0.6, "#43372c")]), b.inputs["Base Color"])
     silver = plain("silver", "#c4bdb3", 0.32, 0.75, vary="#b3aca2", scale=300)
     gold = plain("gold", "#d8a955", 0.3, 0.85)
     sleeve = cloth("sleeve", "#d9c19c", "#f3e4c8", scale=900, strength=0.5)
@@ -1410,6 +1410,131 @@ def wall():
         pin(x, y, top - 0.001, color, lean)
     piece("corkboard")
     finish_set("wall", 2048, ["crest"], shading=["crest"], detail={"frame": 0.9})
+
+
+# ---------- window, wall shelf and project books ----------
+
+def joinery():
+    """The window frame, the shelf over the PC, and the parts of the books that open."""
+    brass = plain("brass", "#d8a955", 0.26, 0.95)
+    paint = plain("paint", "#f6ead6", 0.5, vary="#fdf5e7", scale=14)
+    walnut = wood("walnut", "#7a4a2c", "#a2683f", "#bd8252", 0.4, 12, 0.45)
+    pages = paper()
+    out = (math.pi / 2, 0, 0)
+
+    # Window: x = 0 is its middle, y = 0 the floor and z = 0 the wall. Matches WINDOW in src/scene/layout.ts.
+    wide, low, top = 2.9, 0.1, 2.34
+    high, middle = top - low, (top + low) / 2
+    start = len(parts)
+    ease = [(0.012 + 0.012 * q, 0.03 - 0.009 * math.sin(q * math.pi / 2)) for q in np.linspace(0, 1, 5)]
+    moulding(wide + 0.15, high + 0.15, [(0, 0), (0, 0.027), (0.003, 0.03), *ease, (0.05, 0.021), (0.053, 0.026), (0.06, 0.028), (0.067, 0.026), (0.071, 0.019), (0.075, 0.017), (0.075, 0)], paint)
+    # The sash sits back in the wall
+    bead = [(0.03 + 0.012 * (1 - math.cos(q)), -0.058 - 0.014 * math.sin(q)) for q in np.linspace(0, math.pi / 2, 5)]
+    moulding(wide, high, [(0, -0.12), (0, -0.05), (0.004, -0.046), (0.026, -0.046), (0.03, -0.05), *bead, (0.042, -0.12)], paint)
+    move(start, (0, middle, 0))
+    board((wide + 0.19, 0.028, 0.045), (0, top + 0.087, 0.0225), paint, 0, 0.009)
+    board((wide + 0.17, 0.018, 0.036), (0, top + 0.066, 0.018), paint, 0, 0.005)
+
+    def bar(a, b, w, along):
+        """A glazing bar: flat face with a raised round in the middle."""
+        length = b[along] - a[along]
+        half = [(-w / 2, -0.12), (-w / 2, -0.072), (-w / 2 + 0.006, -0.062), (-w * 0.2, -0.058)]
+        crown = [(w * 0.2 * math.sin(q), -0.058 + 0.009 * math.cos(q)) for q in np.linspace(-math.pi / 2, math.pi / 2, 7)]
+        profile = half + crown + [(-x, z) for x, z in half[::-1]]
+        rows = []
+        for end in (0, length):
+            rows.append([(a[0] + s, a[1] + end, z) if along else (a[0] + end, a[1] + s, z) for s, z in profile])
+        o = solid(sheet(rows, paint, closed=True, axis=along))
+        o.data.polygons.foreach_set("use_smooth", [False] * len(o.data.polygons))
+
+    for s in (-1, 1):
+        bar((s * wide / 6, low + 0.03), (s * wide / 6, top - 0.03), 0.046, 1)
+    rail = low + high * 0.3
+    for i in range(3):
+        left = -wide / 2 + wide * i / 3
+        bar((left + (0.03 if i == 0 else 0.022), rail), (left + wide / 3 - (0.03 if i == 2 else 0.022), rail), 0.036, 0)
+    # Sill with a rounded nose, and the board below it
+    board((wide + 0.23, 0.034, 0.185), (0, low + 0.002, -0.0225), paint, 0, 0.013, segments=4)
+    board((wide + 0.13, 0.06, 0.024), (0, low - 0.045, 0.012), paint, 0, 0.008)
+    # Handles in the middle and hinges at the sides
+    for s in (-1, 1):
+        x = s * wide / 6
+        place(plate(rounded(0.024, 0.12, 0.01), [], -0.0495, -0.0445, brass, 1, 0.0012), (x, 1.13, 0))
+        tube([(x, 1.15, -0.046), (x, 1.15, -0.018)], 0.0065, brass, 14)
+        tube(smooth_line([(x, 1.15, -0.02), (x - s * 0.02, 1.15, -0.0145), (x - s * 0.06, 1.149, -0.013), (x - s * 0.098, 1.145, -0.0145)], 6), [0.0072] * 6 + [0.0066] * 6 + [0.0078] * 7, brass, 14)
+        for y in (0.4, 1.22, 2.05):
+            x1 = s * (wide / 2 - 0.004)
+            tube([(x1, y - 0.045, -0.041), (x1, y + 0.045, -0.041)], 0.0065, brass, 12)
+            for e in (-1, 1):
+                lathe([(0.0001, 0.006), (0.004, 0.005), (0.0065, 0.001), (0.0068, 0)], (x1, y + e * 0.045, -0.041), brass, 12, (0 if e > 0 else math.pi, 0, 0))
+    piece("window")
+
+    # Shelf, 0.8 m wide. The origin is the middle of its board, 0.12 m off the wall.
+    board((0.8, 0.03, 0.225), (0, 0.0025, 0), walnut, 0, 0.009, segments=4)
+    board((0.7, 0.045, 0.016), (0, -0.034, -0.11), walnut, 0, 0.004)
+    for x in (-0.28, 0.28):
+        curve = bezier([(-0.118, -0.0125), (0.02, -0.0125), (0.06, -0.0125), (0.084, -0.0125), (0.088, -0.03), (0.07, -0.042), (0.048, -0.04), (0.0, -0.036), (-0.055, -0.07), (-0.066, -0.118), (-0.07, -0.142), (-0.09, -0.152), (-0.118, -0.15)], 9)
+        o = plate([(z, y) for z, y in curve], [], -0.0135, 0.0135, walnut, 0, 0.003)
+        # Drawn from the side: its x runs away from the wall
+        place(o, (x, 0, 0), (0, -math.pi / 2, 0))
+        for y in (-0.04, -0.125):
+            lathe([(0.0001, 0.0025), (0.0045, 0.002), (0.006, 0)], (x + 0.0, y, -0.0665 if y > -0.1 else -0.0875), brass, 14, out)
+    # Three books, standing with their spines to the room
+    upright = Matrix(((0, -1, 0, 0), (0, 0, 1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))
+    x = -0.012
+    for color, light, w, thick, tall, bands in (("#d49f52", "#ebbd74", 0.15, 0.04, 0.2, (0.14, 0.86)), ("#3d5c82", "#4f7198", 0.158, 0.034, 0.232, (0.1, 0.2, 0.9)), ("#b25a3c", "#ca7152", 0.142, 0.045, 0.186, (0.3, 0.7))):
+        start = book(w, thick, tall, cloth("cover", color, light, scale=800, strength=0.3), pages, brass, bands)
+        for o in parts[start:]:
+            o.data.transform(upright)
+        x += thick + 0.0015
+        move(start, (x, 0.0177 + tall / 2, 0.02))
+    piece("shelf")
+
+    # A project's book, 0.24 by 0.31 m, shut. The site colours the white cloth and opens it; see objects/Book.tsx.
+    W, H, block = 0.24, 0.31, 0.022
+    bound = cloth("bound", "#c9c9c9", "#ffffff", scale=620, strength=0.55)
+    ribbon = cloth("ribbon", "#a8432f", "#c9573f", scale=900, strength=0.4)
+    for name in ("bookBack", "bookCover"):
+        # A groove near the spine lets the board fold
+        board((W - 0.0165, H, 0.005), (W / 2 + 0.0083, 0, 0), bound, 1, 0.0017, segments=3)
+        board((0.017, H - 0.0008, 0.0026), (0.008, 0, 0), bound, 1, 0.0007, segments=1)
+        piece(name)
+    k = np.linspace(-1, 1, 13)
+    deep = block + 0.0135
+    centre = block / 2 + 0.00425
+    curve = [(0.0008 - 0.0098 * (1 - q * q) ** 0.65, centre + q * deep / 2) for q in k]
+    inside = [(px + 0.0024, centre + (z - centre) * 0.87) for px, z in curve]
+    solid(sheet([[(px, y, z) for px, z in curve + inside[::-1]] for y in (-H / 2, H / 2)], bound, closed=True, axis=1))
+    piece("bookSpine")
+    bands = []
+    for y, tall in ((-0.115, 0.004), (-0.106, 0.0015), (0.106, 0.0015), (0.115, 0.004)):
+        o = sheet([[(px - 0.0004, y + e * tall / 2, centre + (z - centre) * 1.004) for px, z in curve] for e in (-1, 1)], brass)
+        o.data.update()
+        if sum(f.normal.x * f.area for f in o.data.polygons) > 0:
+            o.data.flip_normals()
+    piece("bookBands")
+    # Pages with a hollow front edge, sewn bands at both ends and a ribbon
+    wide, tall, base_z = 0.228, 0.296, 0.0025
+    q = np.linspace(-1, 1, 9)
+    edge = [(wide - 0.0026 * (1 - e * e), base_z + block / 2 + e * block / 2) for e in q]
+    round_back = [(0.0006 - 0.0045 * (1 - e * e) ** 0.7, base_z + block / 2 + e * block / 2) for e in q[::-1]]
+    outline = edge + round_back
+    n = len(outline)
+    verts = [(px, y, z) for y in (-tall / 2, tall / 2) for px, z in outline]
+    # Fine lines run level with the page faces
+    grain = np.array([(px, z, y) for px, y, z in verts])
+    solid(part(verts, [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))], pages, grain, None, smooth=False))
+    for s in (-1, 1):
+        tube([(px + 0.0012, s * (tall / 2 + 0.0006), z) for px, z in round_back], 0.0014, ribbon, 6)
+    tail = smooth_line([(0.03, -tall / 2 + 0.002, base_z + block * 0.6), (0.031, -tall / 2 - 0.006, base_z + block * 0.62), (0.034, -tall / 2 - 0.016, base_z + block * 0.8), (0.033, -tall / 2 - 0.028, base_z + block * 0.7)], 5)
+    strip = sheet([[(p[0] + e * 0.0032, p[1], p[2]) for e in (-1, 1)] for p in tail], ribbon)
+    thick = sheet([[(p[0] + e * 0.0032, p[1], p[2] - 0.0006) for e in (1, -1)] for p in tail], ribbon)
+    for o, way in ((strip, 1), (thick, -1)):
+        o.data.update()
+        if sum(f.normal.z * f.area for f in o.data.polygons) * way < 0:
+            o.data.flip_normals()
+    piece("bookPages")
+    finish_set("joinery", 2048, detail={"window": 0.32, "shelf": 1.1, "bookBack": 1.3, "bookCover": 1.7, "bookSpine": 1.7, "bookBands": 1, "bookPages": 1.4})
 
 
 for model in MODELS:

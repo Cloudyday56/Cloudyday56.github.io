@@ -153,13 +153,9 @@ export function screenTexture() {
     });
 }
 
-/** A book cover with the project's name and screenshot. */
-export function coverTexture(project: Project, image: CanvasImageSource & { width: number; height: number }, color: string) {
+/** What is printed on a book's cloth cover: the project's name and screenshot. The rest is see-through. */
+export function coverTexture(project: Project, image: CanvasImageSource & { width: number; height: number }) {
     return paint(600, 776, (ctx) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(0, 0, 600, 776);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
-        ctx.fillRect(0, 0, 34, 776);
         ctx.strokeStyle = "#f2d9a8";
         ctx.lineWidth = 5;
         ctx.strokeRect(62, 32, 508, 712);

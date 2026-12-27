@@ -110,7 +110,7 @@ const WindowView = ({width, height}: { width: number; height: number }) => {
         };
         const timers = Array.from({length: YARD_COUNT * 2}, (_, i) => setTimeout(() => {
             loadYard(i >> 1, i % 2 ? "night" : "day").then(keep, () => {});
-        }, 1200 + i * 500));
+        }, 4000 + i * 500));
         return () => timers.forEach(clearTimeout);
     }, [ready, gl]);
 
